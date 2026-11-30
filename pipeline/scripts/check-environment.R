@@ -7,6 +7,7 @@ lock <- renv::lockfile_read("pipeline/renv.lock")
 renv::load(project = "pipeline")
 stopifnot(as.character(getRversion()) == lock$R$Version)
 if (!"--stan-only" %in% commandArgs(trailingOnly = TRUE)) {
+  stopifnot(isTRUE(renv::status()$synchronized))
   packages <- names(lock$Packages)
   missing <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
   if (length(missing)) {
@@ -15,7 +16,9 @@ if (!"--stan-only" %in% commandArgs(trailingOnly = TRUE)) {
   versions <- vapply(packages, function(package) {
     as.character(utils::packageVersion(package))
   }, character(1))
-  expected <- vapply(lock$Packages, function(package) package$Version, character(1))
+  expected <- vapply(lock$Packages, function(package) {
+    as.character(package_version(package$Version))
+  }, character(1))
   stopifnot(identical(versions, expected))
   for (package in packages) {
     expected_sha <- lock$Packages[[package]]$RemoteSha
@@ -28,6 +31,13 @@ if (!"--stan-only" %in% commandArgs(trailingOnly = TRUE)) {
   later::later(function() callback_completed <<- TRUE, loop = loop)
   later::run_now(loop = loop)
   stopifnot(callback_completed)
+  point <- sf::st_sfc(sf::st_point(c(12.5683, 55.6761)), crs = 4326)
+  round_trip <- sf::st_transform(sf::st_transform(point, 3857), 4326)
+  stopifnot(max(abs(sf::st_coordinates(point) - sf::st_coordinates(round_trip))) < 1e-8)
+  kilometre <- units::set_units(1, "km", mode = "standard")
+  stopifnot(as.numeric(units::set_units(kilometre, "m", mode = "standard")) == 1000)
+  context <- V8::v8()
+  stopifnot(identical(context$eval("1 + 1"), "2"))
   cat("Loaded", length(packages), "locked packages\n")
 }
 

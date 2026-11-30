@@ -27,11 +27,13 @@ nix develop -c pnpm --dir website lint
 nix develop -c pnpm --dir website typecheck
 ```
 
-The R check loads every locked package, checks package and R versions, verifies the CmdStan toolchain, then compiles and samples a temporary normal model. It does not fetch polls, access Postgres, or write published data. It is an installation check, not validation of the election model.
+The R check verifies renv consistency, loads every locked package, checks package versions and GitHub commits, exercises an event-loop callback, converts units, round-trips a map projection, and evaluates JavaScript through V8. It then verifies the CmdStan toolchain and compiles and samples a temporary normal model. It does not fetch polls, access Postgres, or write published data. It is an installation check, not validation of the election model.
 
 To check only R and Stan while restoring the remaining pipeline dependencies, run `nix develop -c Rscript --vanilla pipeline/scripts/check-environment.R --stan-only`. This skips the full package audit. CmdStan precompiled headers are disabled because the Nix store is read-only.
 
 The shell sets the native runtime library path for packages compiled by renv. Run R through Nix when using the restored library, so shared libraries such as OpenSSL remain available.
+
+The locked S2 package uses C++17. The shell selects Abseil's 2025 LTS build with C++17 and puts its pkg-config files first, so S2 uses matching headers and libraries.
 
 ## Run the applications
 
