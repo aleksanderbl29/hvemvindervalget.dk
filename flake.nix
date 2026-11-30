@@ -38,12 +38,13 @@
             recommendedPackages = [];
             packages = [ renv ];
           };
+          rAbseil = pkgs.abseil-cpp_202505.override { cxxStandard = "17"; };
           nativeLibraries = with pkgs; [
             curl openssl libxml2 libsodium libpq libgit2
             gdal geos proj udunits
             fontconfig freetype harfbuzz fribidi
             libpng libjpeg libtiff libwebp zlib bzip2 xz
-            icu glpk sqlite abseil-cpp nodejs-slim_22.libv8
+            icu glpk sqlite rAbseil nodejs-slim_22.libv8
           ];
         in {
           default = pkgs.mkShell {
@@ -64,6 +65,7 @@
             UDUNITS2_XML_PATH = "${pkgs.udunits}/share/udunits/udunits2.xml";
             shellHook = ''
               export RENV_PATHS_ROOT="$(git rev-parse --show-toplevel)/pipeline/renv/local"
+              export PKG_CONFIG_PATH="${pkgs.lib.getDev rAbseil}/lib/pkgconfig:$PKG_CONFIG_PATH"
               export V8_PKG_CFLAGS="$(pkg-config --cflags v8)"
               export V8_PKG_LIBS="$(pkg-config --libs v8)"
             '';
