@@ -38,6 +38,13 @@
             recommendedPackages = [];
             packages = [ renv ];
           };
+          nativeLibraries = with pkgs; [
+            curl openssl libxml2 libsodium libpq libgit2
+            gdal geos proj udunits
+            fontconfig freetype harfbuzz fribidi
+            libpng libjpeg libtiff libwebp zlib bzip2 xz
+            icu glpk sqlite abseil-cpp nodejs-slim_22.libv8
+          ];
         in {
           default = pkgs.mkShell {
             packages = with pkgs; [
@@ -46,13 +53,9 @@
               gnumake gfortran cmake pkg-config git curl which
               pandoc pngquant
             ] ++ lib.optionals stdenv.hostPlatform.isLinux [ wl-clipboard xclip ];
-            buildInputs = with pkgs; [
-              curl openssl libxml2 libsodium libpq libgit2
-              gdal geos proj udunits
-              fontconfig freetype harfbuzz fribidi
-              libpng libjpeg libtiff libwebp zlib bzip2 xz
-              icu glpk sqlite abseil-cpp nodejs-slim_22.libv8
-            ];
+            buildInputs = nativeLibraries;
+            LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (nativeLibraries ++
+              pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.stdenv.cc.cc.lib ]);
             CMDSTAN = "${pkgs.cmdstan}/opt/cmdstan";
             PRECOMPILED_HEADERS = "false";
             RENV_CONFIG_PAK_ENABLED = "FALSE";

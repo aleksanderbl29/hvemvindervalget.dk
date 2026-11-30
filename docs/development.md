@@ -31,6 +31,8 @@ The R check loads every locked package, checks package and R versions, verifies 
 
 To check only R and Stan while restoring the remaining pipeline dependencies, run `nix develop -c Rscript --vanilla pipeline/scripts/check-environment.R --stan-only`. This skips the full package audit. CmdStan precompiled headers are disabled because the Nix store is read-only.
 
+The shell sets the native runtime library path for packages compiled by renv. Run R through Nix when using the restored library, so shared libraries such as OpenSSL remain available.
+
 ## Run the applications
 
 ```sh
