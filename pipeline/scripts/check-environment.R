@@ -1,0 +1,50 @@
+if (!file.exists("pipeline/renv.lock")) {
+  stop("Run from the repository root with nix develop -c Rscript --vanilla pipeline/scripts/check-environment.R")
+}
+
+options(renv.consent = TRUE)
+lock <- renv::lockfile_read("pipeline/renv.lock")
+renv::load(project = "pipeline")
+stopifnot(as.character(getRversion()) == lock$R$Version)
+packages <- names(lock$Packages)
+missing <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
+if (length(missing)) {
+  stop("Locked packages cannot load: ", paste(missing, collapse = ", "))
+}
+versions <- vapply(packages, function(package) {
+  as.character(utils::packageVersion(package))
+}, character(1))
+expected <- vapply(lock$Packages, function(package) package$Version, character(1))
+stopifnot(identical(versions, expected))
+for (package in packages) {
+  expected_sha <- lock$Packages[[package]]$RemoteSha
+  if (!is.null(expected_sha)) {
+    stopifnot(identical(utils::packageDescription(package)$RemoteSha, expected_sha))
+  }
+}
+
+cmdstanr::set_cmdstan_path(Sys.getenv("CMDSTAN"))
+cmdstanr::check_cmdstan_toolchain(fix = FALSE, quiet = FALSE)
+cat("R:", as.character(getRversion()), "\n")
+cat("CmdStan:", as.character(cmdstanr::cmdstan_version()), "\n")
+cat("Loaded", length(packages), "locked packages\n")
+
+work <- tempfile("stan-environment-")
+dir.create(work)
+stan_file <- file.path(work, "normal.stan")
+writeLines(c(
+  "data { int<lower=1> N; vector[N] y; }",
+  "parameters { real mu; }",
+  "model { mu ~ normal(0, 1); y ~ normal(mu, 1); }"
+), stan_file)
+model <- cmdstanr::cmdstan_model(stan_file, quiet = TRUE)
+fit <- model$sample(
+  data = list(N = 4L, y = c(-0.2, 0.1, 0.3, -0.1)),
+  seed = 42L, chains = 2L, parallel_chains = 1L,
+  iter_warmup = 200L, iter_sampling = 200L, refresh = 0L,
+  output_dir = work
+)
+stopifnot(all(fit$return_codes() == 0L))
+stopifnot(all(is.finite(posterior::as_draws_matrix(fit$draws("mu")))))
+cat("Stan compilation and sampling passed\n")
+unlink(work, recursive = TRUE)
