@@ -6,28 +6,30 @@ options(renv.consent = TRUE)
 lock <- renv::lockfile_read("pipeline/renv.lock")
 renv::load(project = "pipeline")
 stopifnot(as.character(getRversion()) == lock$R$Version)
-packages <- names(lock$Packages)
-missing <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
-if (length(missing)) {
-  stop("Locked packages cannot load: ", paste(missing, collapse = ", "))
-}
-versions <- vapply(packages, function(package) {
-  as.character(utils::packageVersion(package))
-}, character(1))
-expected <- vapply(lock$Packages, function(package) package$Version, character(1))
-stopifnot(identical(versions, expected))
-for (package in packages) {
-  expected_sha <- lock$Packages[[package]]$RemoteSha
-  if (!is.null(expected_sha)) {
-    stopifnot(identical(utils::packageDescription(package)$RemoteSha, expected_sha))
+if (!"--stan-only" %in% commandArgs(trailingOnly = TRUE)) {
+  packages <- names(lock$Packages)
+  missing <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
+  if (length(missing)) {
+    stop("Locked packages cannot load: ", paste(missing, collapse = ", "))
   }
+  versions <- vapply(packages, function(package) {
+    as.character(utils::packageVersion(package))
+  }, character(1))
+  expected <- vapply(lock$Packages, function(package) package$Version, character(1))
+  stopifnot(identical(versions, expected))
+  for (package in packages) {
+    expected_sha <- lock$Packages[[package]]$RemoteSha
+    if (!is.null(expected_sha)) {
+      stopifnot(identical(utils::packageDescription(package)$RemoteSha, expected_sha))
+    }
+  }
+  cat("Loaded", length(packages), "locked packages\n")
 }
 
 cmdstanr::set_cmdstan_path(Sys.getenv("CMDSTAN"))
 cmdstanr::check_cmdstan_toolchain(fix = FALSE, quiet = FALSE)
 cat("R:", as.character(getRversion()), "\n")
 cat("CmdStan:", as.character(cmdstanr::cmdstan_version()), "\n")
-cat("Loaded", length(packages), "locked packages\n")
 
 work <- tempfile("stan-environment-")
 dir.create(work)
