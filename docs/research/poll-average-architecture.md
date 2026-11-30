@@ -30,7 +30,7 @@ Calibration must predate each evaluation epoch. A historical study rebuilds cali
 
 ## Statistical contract
 
-For K categories including a documented Other, use a fixed K−1-dimensional additive log-ratio basis. Party order and reference are derived from one registry. Every output draw is transformed back to the simplex before summaries or block totals are computed.
+For K categories in a declared reporting universe, use a fixed K−1-dimensional additive log-ratio basis. Include Other only when it represents a documented part of that universe. Party order and reference are derived from one registry. Every output draw is transformed back to the simplex before summaries or block totals are computed.
 
 The initial model has a constant latent level within each segment. Each day either retains that level or draws a fresh one from a proper multivariate normal reset prior. A shared change indicator governs the party vector. Poll observations have partially pooled pollster offsets, a full positive-definite ALR covariance and a sample-size contribution with a residual error floor.
 
@@ -83,11 +83,13 @@ Other risks require explicit experiments:
 
 Constructors validate external data once. R classes alone cannot prevent callers constructing malformed lists. Keep implementation functions in a private module environment and expose only calibration, estimation and publication.
 
-`PollArchive` stores stable survey and revision IDs, source, pollster and methodology era, publication and first-seen instants, fieldwork interval, target population, denominator, measured/estimated/unknown n, raw reporting cells and source hashes. Select one eligible revision per survey. Duplicate stories about one respondent sample are not separate polls.
+`PollArchive` stores stable survey and revision IDs, source, pollster and methodology era, publication and first-seen instants, fieldwork interval, target population, reporting universe, denominator, measured/estimated/unknown n, raw reporting cells and source hashes. Keep total interviews and party-choice respondents separate when supplied. Select one eligible revision per survey. Duplicate stories about one respondent sample are not separate polls.
 
-`PartyRegistry` stores ordered category codes, explicit Other, reference, electorate denominator and eligibility epoch. Use its order explicitly when selecting matrix columns. Its hash travels with calibration and releases. New parties trigger an explicit registry transition, not zero-filled historical observations.
+`PartyRegistry` stores ordered category codes, a residual category when meaningful, reference, reporting universe, electorate denominator and eligibility epoch. Use its order explicitly when selecting matrix columns. Its hash travels with calibration and releases. New parties trigger an explicit registry transition, not zero-filled historical observations. Do not mix an eligible-party-only composition with an unrestricted party composition by silently renormalizing either.
 
 For the first experiment admit complete, positive compositions within a documented rounding tolerance. Quantify the excluded fraction by date, party and pollster before release. Quarantine unexplained missing categories, rounded zeros and unknown denominators instead of silently filling them. A later censored or aggregated-report likelihood is a statistical change. The existing forecast's missing-to-zero preparation must not be reused.
+
+The [live DR metadata inspection](poll-source-metadata.md) confirms that survey IDs and provider publication timestamps are available upstream. Its sample description also supplies fieldwork dates and separate interview and party-choice counts. Preserve these fields before normalization. The sample covers ballot-eligible parties, which is why the registry must not require an invented Other category. Historical revision availability remains unproved.
 
 `Calibration` stores joint parameter draws, training cutoff and manifest, registry and specification hashes, priors, fixed pollster roster and fit diagnostics. An unseen pollster receives one persistent hierarchical offset per draw, shared across its observations. Do not recenter offsets whenever the daily pollster roster changes.
 
