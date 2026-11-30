@@ -2,6 +2,8 @@
 
 Research checked on 2026-11-30 against primary papers, official Stan documentation, CRAN records, and package source. Scope is research and design. No implementation or dependency selection is implied. Mathematical consequences and proposed adaptations below are identified separately from source claims.
 
+This note describes the pipeline at the start of the investigation. Subsequent R and Stan execution results are in [the feasibility experiment](bocpd-experiment.md). The user subsequently requested the [expanded Nix environment](../development.md).
+
 ## Finding
 
 Adams–MacKay Bayesian online changepoint detection is a useful candidate for sequential evidence about changes in polling distributions. Applying it to latent Danish voting intention requires a polling observation model, a calendar-time convention, and joint uncertainty over parties and polling bias. A univariate detector on published percentages does not supply those pieces.
