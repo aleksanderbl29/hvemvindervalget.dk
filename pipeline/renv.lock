@@ -573,7 +573,7 @@
     "aleksandeR": {
       "Package": "aleksandeR",
       "Version": "0.0.0.9004",
-      "Source": "Repository",
+      "Source": "GitHub",
       "Title": "Aleksander Bang-Larsen's personal convenience functions",
       "Date": "2024-11-3",
       "Authors@R": "person(\"Aleksander\", \"Bang-Larsen\", , \"contact@aleksanderbl.dk\", role = c(\"aut\", \"cre\", \"cph\"), comment = c(ORCID = \"0009-0007-7984-4650\"))",
@@ -601,13 +601,18 @@
         "renv",
         "jsonlite"
       ],
-      "Repository": "https://aleksanderbl29.r-universe.dev",
       "NeedsCompilation": "no",
       "Author": "Aleksander Bang-Larsen [aut, cre, cph] (ORCID: <https://orcid.org/0009-0007-7984-4650>)",
       "Maintainer": "Aleksander Bang-Larsen <contact@aleksanderbl.dk>",
       "Depends": [
         "R (>= 4.1.0)"
-      ]
+      ],
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteUsername": "aleksanderbl29",
+      "RemoteRepo": "aleksandeR",
+      "RemoteRef": "24db82758261b708bd16a187d3a4d652b279b253",
+      "RemoteSha": "24db82758261b708bd16a187d3a4d652b279b253"
     },
     "anytime": {
       "Package": "anytime",
