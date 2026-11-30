@@ -11,3 +11,9 @@ Instead, pin the public source commit [24db82758261b708bd16a187d3a4d652b279b253]
 The original lock entry did not identify a commit or archive hash. Matching the version and dependency metadata does not prove byte-for-byte identity with the lost R-universe tarball. This change establishes an explicit, retrievable source from now on. The environment check verifies installed GitHub commit IDs as well as package versions.
 
 This repair changes source provenance, not the requested package version. It does not validate the party dataset against an electoral authority.
+
+## Native compatibility
+
+`later` 1.4.5 fails to compile against the pinned glibc 2.44 headers. Its bundled TinyCThread header defines a global `once_flag` macro that changes glibc's later declaration of that type. Compiling in C17 mode reproduces the same error, so the C language default is not the fix.
+
+The [1.4.8 tagged source](https://github.com/r-lib/later/blob/v1.4.8/src/tinycthread.h) removes the unused once-flag definitions. The lock now pins 1.4.8. It compiles with the existing Rcpp 1.1.1 pin and executes a scheduled callback. The full environment check also exercises a callback in a private event loop. No compiler-standard override or local third-party source patch remains.

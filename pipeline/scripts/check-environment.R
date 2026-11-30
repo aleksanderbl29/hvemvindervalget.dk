@@ -23,6 +23,11 @@ if (!"--stan-only" %in% commandArgs(trailingOnly = TRUE)) {
       stopifnot(identical(utils::packageDescription(package)$RemoteSha, expected_sha))
     }
   }
+  loop <- later::create_loop()
+  callback_completed <- FALSE
+  later::later(function() callback_completed <<- TRUE, loop = loop)
+  later::run_now(loop = loop)
+  stopifnot(callback_completed)
   cat("Loaded", length(packages), "locked packages\n")
 }
 
