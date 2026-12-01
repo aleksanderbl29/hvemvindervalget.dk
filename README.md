@@ -1,5 +1,7 @@
 # Hvem vinder valget?
 
+See [the development guide](docs/development.md) for the shared Nix environment, dependency restore, and website and R/Stan checks.
+
 Dette projekt implementerer en Bayesiansk prediction model for det kommende folketingsvalg. Jeg startede med en model for kommunalvalget d. 18 november 2025, men formåede ikke at producere resultater der var pålidelige. Der kommer en lille analyse af forskellen mellem de resultater og det faktiske valgresultat.
 
 ## Projekt struktur
@@ -21,3 +23,7 @@ Koden til dette lever i [`frontend/`](frontend).
 - Meningsmålinger
   - Verian (1953-nu)
   - Epinion (2008-nu)
+
+## Development
+
+See [the development guide](docs/development.md) for the Nix shell, dependency setup, and checks.
