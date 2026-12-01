@@ -23,3 +23,7 @@ Koden til dette lever i [`frontend/`](frontend).
 - Meningsmålinger
   - Verian (1953-nu)
   - Epinion (2008-nu)
+
+## Development
+
+See [the development guide](docs/development.md) for the Nix shell, dependency setup, and checks.
