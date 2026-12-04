@@ -50,14 +50,14 @@ export function SiteHeader() {
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden items-center gap-2 sm:flex sm:gap-3">
+        <div className="hidden items-center gap-2 md:flex md:gap-3">
           {navLinks.map((link) => (
             <HeaderButton key={link.href} href={link.href} label={link.label} />
           ))}
 
           <details ref={omDetailsRef} className="relative" open={isOmOpen}>
             <summary
-              className={`list-none cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition ${
+              className={`list-none cursor-pointer px-4 py-2 text-sm font-medium transition ${
                 pathname?.startsWith("/om") ? defaultActiveClassName : defaultInactiveClassName
               }`}
               onClick={(e) => {
@@ -68,7 +68,7 @@ export function SiteHeader() {
             >
               Om
             </summary>
-            <div className="absolute right-0 z-20 mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+            <div className="absolute right-0 z-20 mt-2 w-44 overflow-hidden rounded-sm border border-slate-200 bg-white shadow-sm">
               <div className="py-2">
                 {omLinks.map((link) => (
                   <Link
@@ -87,7 +87,7 @@ export function SiteHeader() {
 
         {/* Mobile hamburger button */}
         <button
-          className="flex items-center justify-center rounded-lg p-2 text-slate-700 transition hover:bg-slate-100 sm:hidden"
+          className="flex items-center justify-center rounded-sm p-3 text-slate-700 transition hover:bg-slate-100 md:hidden"
           aria-label={isMobileMenuOpen ? "Luk menu" : "Åbn menu"}
           aria-expanded={isMobileMenuOpen}
           onClick={() => setIsMobileMenuOpen((prev) => !prev)}
@@ -106,12 +106,13 @@ export function SiteHeader() {
 
       {/* Mobile menu */}
       {isMobileMenuOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 sm:hidden">
+        <div className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 md:hidden">
           <nav className="flex flex-col gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={pathname === link.href ? "page" : undefined}
                 className={`rounded-lg px-4 py-2.5 text-sm font-medium transition ${
                   pathname?.startsWith(link.href) ? defaultActiveClassName : "text-slate-700 hover:bg-slate-50"
                 }`}

@@ -59,7 +59,7 @@ export default async function Folketingsvalget2026Page() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-14">
-      <header className="report-intro"><p className="text-xs uppercase tracking-[0.3em] text-slate-500">
+      <header className="report-intro"><p className="edition-label">
         Folketingsvalget 2026
       </p>
       <h1 className="mt-3 text-4xl font-semibold text-slate-900">

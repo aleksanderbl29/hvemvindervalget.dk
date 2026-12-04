@@ -21,7 +21,7 @@ export function ElectionEdition() {
           <ol>
             {leaders.map(({ partyLetter, partyName, percentage }) => (
               <li key={partyLetter}>
-                <span>{PARTY_BY_CODE[partyLetter]?.shortName ?? partyName}</span>
+                <span className="result-party"><span className="result-letter" style={{ color: partyColor(partyLetter) }}>{partyLetter}</span>{PARTY_BY_CODE[partyLetter]?.shortName ?? partyName}</span>
                 <strong>{decimal.format(percentage)} %</strong>
                 <div className="result-track" aria-hidden="true">
                   <div style={{ width: `${percentage / 30 * 100}%`, background: partyColor(partyLetter) }} />

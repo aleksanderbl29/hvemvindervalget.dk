@@ -4,11 +4,18 @@
 :root {
   --background: #fafaf8;
   --foreground: #202321;
-  --border-soft: #e4e6e1;
+  --border-soft: #dce0d9;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-slate-400: #768077;
+  --color-slate-500: #626963;
+  --color-slate-600: #525a54;
+  --color-slate-700: #39423b;
+  --color-slate-800: #2b332d;
+  --color-slate-900: #202321;
+  --color-slate-950: #171d19;
   --color-foreground: var(--foreground);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -33,11 +40,13 @@ main section.rounded-3xl { border-radius: 0; box-shadow: none; }
 .edition { max-width: 72rem; margin: auto; padding: 88px 24px 64px; }
 .edition-spread { display: grid; grid-template-columns: 1fr 1fr; gap: 96px; align-items: start; padding-bottom: 88px; }
 .edition-label { font-size: 13px; color: #626963; }
-.edition-title { font-size: clamp(42px, 5vw, 64px); line-height: 1.08; font-weight: 400; letter-spacing: -.055em; margin: 22px 0; max-width: 8ch; }
+.edition-title { font-size: clamp(42px, 5vw, 64px); line-height: 1.08; font-weight: 400; letter-spacing: -.055em; margin: 22px 0; max-width: 12ch; }
 .edition-intro { max-width: 37ch; font-size: 17px; line-height: 1.7; color: #525a54; }
 .edition-action { display: inline-block; margin-top: 28px; font-size: 14px; padding-bottom: 5px; border-bottom: 1px solid #8e9990; }
 .edition-action:hover { border-color: #202321; }
 .result-sheet { padding-top: 2px; }
+.result-party { display: flex; align-items: baseline; gap: 12px; }
+.result-letter { flex: 0 0 18px; font-size: 12px; font-weight: 700; }
 .result-sheet h2 { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
 .result-sheet p { color: #626963; font-size: 13px; margin-top: 6px; }
 .result-sheet ol { display: grid; gap: 21px; margin: 32px 0 14px; }
@@ -65,3 +74,8 @@ main section.rounded-3xl { border-radius: 0; box-shadow: none; }
   .edition-spread { animation: edition-enter .35s ease-out both; }
   @keyframes edition-enter { from { opacity: 0; transform: translateY(4px); } }
 }
+
+.chart-panel { border-top: 1px solid var(--border-soft); padding: 24px 0; }
+.site-footer { border-top: 1px solid var(--border-soft); color: #626963; }
+.footer-link:hover { color: #202321; text-decoration: underline; text-underline-offset: 4px; }
+.header-nav-button:active, .edition-action:active { opacity: .65; }
