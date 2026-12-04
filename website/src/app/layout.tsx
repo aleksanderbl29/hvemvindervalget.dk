@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f5ef",
+  themeColor: "#fafaf8",
 };
 
 export default function RootLayout({
@@ -44,7 +44,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="da">
-      <body className="antialiased bg-slate-50 text-slate-900">
+      <body className="antialiased">
         <Providers>
           <Theme
             accentColor="teal"

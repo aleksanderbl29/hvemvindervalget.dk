@@ -12,9 +12,9 @@ interface HeaderButtonProps {
 }
 
 const defaultActiveClassName =
-  "bg-slate-900 text-white hover:bg-slate-800";
+  "text-slate-950 underline underline-offset-8";
 const defaultInactiveClassName =
-  "border border-slate-200 bg-white text-slate-800 hover:border-slate-400";
+  "text-slate-500 hover:text-slate-950";
 
 export function HeaderButton({
   href,
