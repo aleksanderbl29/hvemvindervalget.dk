@@ -148,3 +148,7 @@ main > section.rounded-3xl, main section.rounded-3xl {
   .edition-spread { animation: edition-enter .45s ease-out both; }
   @keyframes edition-enter { from { opacity: 0; transform: translateY(8px); } }
 }
+
+.report-intro { padding: 18px 0 32px; border-block: 1px solid #aebbb2; }
+.report-intro h1 { font-size: clamp(3rem, 6vw, 5rem); margin: 18px 0; max-width: 17ch; }
+.report-intro > p:last-child { max-width: 60ch; line-height: 1.65; }

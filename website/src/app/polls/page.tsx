@@ -112,11 +112,16 @@ export default async function PollsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
+      <header className="report-intro">
+        <p className="edition-label">Folketingsvalg · Måleserie</p>
+        <h1>Hvem flytter sig?</h1>
+        <p>Følg partiernes opbakning fra måling til måling. Vælgerne svarer på, hvem de ville stemme på, hvis der var valg i morgen.</p>
+      </header>
       <div className="mt-8">
         {data ? (
           <ChartShell
             title="Meningsmålinger siden sidste folketingsvalg"
-            description="Hvem ville du stemme på, hvis der var valg i morgen?"
+            description="Stemmeandel i procent"
             variant="bare"
           >
             <PollsLineChart

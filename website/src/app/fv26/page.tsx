@@ -58,19 +58,20 @@ export default async function Folketingsvalget2026Page() {
   const result = await loadWeightedPolls();
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-14">
-      <p className="text-xs uppercase tracking-[0.3em] text-slate-500">
+    <main className="mx-auto max-w-6xl px-6 py-14">
+      <header className="report-intro"><p className="text-xs uppercase tracking-[0.3em] text-slate-500">
         Folketingsvalget 2026
       </p>
       <h1 className="mt-3 text-4xl font-semibold text-slate-900">
         Vægtet gennemsnit af meningsmålingerne
       </h1>
       <p className="mt-4 text-base text-slate-600">
-        Modellen kommer snart på denne side. Indtil da kan du se vægtet gennemsnit af meningsmålingerne.
-        Læs mere om gennemsnittet og få en forsmag på modellens metode{" "}
-        <InlineLink href="/om/metoder">her</InlineLink>.
+        Gennemsnittet samler flere målinger i ét billede af partiernes opbakning.
+        Læs om{" "}
+        <InlineLink href="/om/metoder">modellens metode</InlineLink>.
       </p>
 
+      </header>
       <div className="mt-10">
         {result ? (
           <WeightedPollsBarChart data={result.data} updatedAt={result.updatedAt} pollsters={result.pollsters} />
