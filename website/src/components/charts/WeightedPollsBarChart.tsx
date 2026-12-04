@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShare } from "@/lib/polls/format";
 import { useMemo } from "react";
 import { PARTY_BY_CODE, partyColor } from "@/data/parties";
 
@@ -78,7 +79,7 @@ export function WeightedPollsBarChart({ data, updatedAt, sortBy = "size", pollst
 
             {/* Percentage */}
             <div className="w-12 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-800">
-              {entry.value.toFixed(1)}%
+              {formatShare(entry.value)}
             </div>
           </div>
         );

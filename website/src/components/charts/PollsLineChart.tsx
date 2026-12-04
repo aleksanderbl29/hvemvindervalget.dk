@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShare } from "@/lib/polls/format";
 import { chartTheme } from "@/lib/charts/theme";
 import { useState, useLayoutEffect, useMemo, useRef, useCallback, useSyncExternalStore } from "react";
 import {
@@ -113,7 +114,9 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
     const base = buildChartRows(chartData);
     // ReferenceLine on a categorical XAxis only renders when the x value exists
     // in the data array — inject the date as a data-less row if absent.
-    if (!base.find((r) => r.date === ELECTION_ANNOUNCED_DATE)) {
+    const first = base[0];
+    const last = base[base.length - 1];
+    if (first && last && first.date <= ELECTION_ANNOUNCED_DATE && last.date >= ELECTION_ANNOUNCED_DATE && !base.find((r) => r.date === ELECTION_ANNOUNCED_DATE)) {
       const insertAt = base.findIndex((r) => r.date > ELECTION_ANNOUNCED_DATE);
       const refRow: ChartRow = { date: ELECTION_ANNOUNCED_DATE };
       if (insertAt === -1) base.push(refRow);
@@ -365,7 +368,7 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
                   {party?.shortName ?? code}
                 </div>
                 <div className="text-sm font-semibold leading-tight text-slate-800">
-                  {value !== null ? `${(value as number).toFixed(1)}%` : "–"}
+                  {value !== null ? formatShare(value) : "–"}
                 </div>
               </div>
             </div>
