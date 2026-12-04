@@ -12,7 +12,7 @@ export function RecentPolls({ history }: { history: PollHistory | null }) {
       <header className="poll-section-heading">
         <div>
           <h2 id="recent-title">De seneste målinger</h2>
-          <p>Op til 12 målinger, nyeste først. Hver række viser ét instituts måling.</p>
+          <p>Her vises op til 12 af de seneste målinger, nyeste først. Hver række viser en måling fra ét institut.</p>
         </div>
       </header>
       {recent.length > 0 ? (
@@ -57,7 +57,7 @@ export function RecentPolls({ history }: { history: PollHistory | null }) {
           </div>
         </div>
       ) : (
-        <p className="poll-empty">Der er ingen målinger at vise lige nu.</p>
+        <p className="poll-empty">Vi har ingen målinger at vise lige nu.</p>
       )}
     </section>
   );

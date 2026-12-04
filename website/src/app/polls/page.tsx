@@ -11,7 +11,7 @@ export default async function PollsPage() {
   return (
     <main className="poll-page">
       <header className="poll-front-heading">
-        <div><h1>Meningsmålingerne,<br />måling for måling.</h1><p>Følg partiernes opbakning, og se tallene fra de enkelte institutter.</p></div>
+        <div><h1>Meningsmålinger</h1><p>Se udviklingen siden folketingsvalget i 2022 og de seneste målinger fra hvert institut.</p></div>
         <a href="#seneste" className="text-link">Til de seneste målinger ↓</a>
       </header>
       <PollHistorySection history={history} />

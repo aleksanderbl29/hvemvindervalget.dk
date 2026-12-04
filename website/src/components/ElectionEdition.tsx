@@ -12,7 +12,7 @@ export function ElectionEdition() {
         <div>
           <p className="edition-label">Valgresultat · 1. november 2022</p>
           <h1 id="edition-title" className="edition-title">Da Danmark stemte.</h1>
-          <p className="edition-intro">Socialdemokratiet fik mere end dobbelt så mange stemmer som Venstre i 2022. Hvordan har opbakningen flyttet sig siden?</p>
+          <p className="edition-intro">Socialdemokratiet fik mere end dobbelt så mange stemmer som Venstre i 2022. Se, hvordan partiernes opbakning har ændret sig siden valget.</p>
           <Link className="edition-action" href="/polls">Følg meningsmålingerne</Link>
         </div>
         <section className="result-sheet" aria-labelledby="result-title">
@@ -35,7 +35,7 @@ export function ElectionEdition() {
       </div>
       <nav className="edition-index" aria-label="Udforsk valget">
         <Link href="/">Det vægtede gennemsnit <span aria-hidden="true">→</span></Link>
-        <Link href="/om/metoder">Sådan læses prognosen <span aria-hidden="true">→</span></Link>
+        <Link href="/om/metoder">Læs om metoden <span aria-hidden="true">→</span></Link>
       </nav>
     </section>
   );

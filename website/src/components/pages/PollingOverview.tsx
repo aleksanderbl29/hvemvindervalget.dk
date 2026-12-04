@@ -18,10 +18,10 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
     <main className="poll-page">
       <header className="poll-front-heading">
         <div>
-          <h1>Hvis der var<br />valg i morgen.</h1>
-          <p>Følg partiernes opbakning frem mod næste folketingsvalg.</p>
+          <h1>Hvad viser<br />målingerne?</h1>
+          <p>Se partiernes opbakning i meningsmålingerne og det vægtede gennemsnit.</p>
         </div>
-        <a href="#udvikling" className="text-link">Se udviklingen over tid ↓</a>
+        <a href="#udvikling" className="text-link">Se tidligere målinger ↓</a>
       </header>
 
       <section className="poll-lead" aria-labelledby="average-title">
@@ -41,8 +41,7 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
             <WeightedPollsBarChart data={average.data} />
           ) : (
             <p className="poll-empty">
-              Gennemsnittet er ikke tilgængeligt lige nu. Du kan stadig læse om
-              metoden og følge de enkelte målinger nedenfor.
+              Vi kan ikke vise gennemsnittet lige nu. Prøv igen senere.
             </p>
           )}
         </div>
@@ -52,7 +51,7 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
             <div className="poll-reading-item">
               <p className="poll-key-number">{formatShare(leader.value)}</p>
               <h3>
-                {PARTY_BY_CODE[leader.party_code]?.shortName ?? leader.party_code} står stærkest i gennemsnittet.
+                {PARTY_BY_CODE[leader.party_code]?.shortName ?? leader.party_code} har den højeste stemmeandel i gennemsnittet.
               </h3>
               {second && (
                 <p>
@@ -63,24 +62,24 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
             </div>
           )}
           <div className="poll-reading-item">
-            <h3>Flere målinger. Et samlet billede.</h3>
+            <h3>Sådan beregner vi gennemsnittet</h3>
             <p>
-              Gennemsnittet samler meningsmålingerne og vægter dem.
-              Den enkelte måling kan ligge både over og under.
+              Vi vægter hver måling efter dens alder og antal deltagere.
+              Nyere målinger og målinger med flere deltagere får større vægt.
             </p>
             <Link className="text-link" href="/om/metoder">Sådan vægtes målingerne →</Link>
           </div>
           <div className="poll-reading-item">
-            <h3>Fra opbakning til mandater</h3>
+            <h3>Valgprognosen</h3>
             <p>
-              Målingerne viser, hvad vælgerne svarer nu. Prognosen skal vise
-              modellens bud på valgets udfald.
+              Modellen beregner partiernes forventede stemmeandele og mandater
+              samt usikkerheden på beregningerne.
             </p>
             <Link className="text-link" href="/fv26">Om prognosen →</Link>
           </div>
           {average && average.pollsters.length > 0 && (
             <p className="poll-note">
-              Institutter i datagrundlaget<br />{average.pollsters.join(", ")}
+              Målinger fra<br />{average.pollsters.join(", ")}
             </p>
           )}
         </aside>
@@ -91,11 +90,11 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
       <section className="poll-next" aria-label="Læs videre">
         <Link href="/polls">
           <h2>De enkelte målinger <span aria-hidden="true">→</span></h2>
-          <p>Find dato, institut og partiernes opbakning i de seneste målinger.</p>
+          <p>Se dato, institut og stemmeandele for hver måling.</p>
         </Link>
         <Link href="/om/metoder">
-          <h2>Hvad fortæller tallene? <span aria-hidden="true">→</span></h2>
-          <p>Læs om vægtning, usikkerhed og vejen fra målinger til prognose.</p>
+          <h2>Metoden bag tallene <span aria-hidden="true">→</span></h2>
+          <p>Læs, hvordan vi vægter målingerne og beregner prognosen.</p>
         </Link>
       </section>
     </main>
