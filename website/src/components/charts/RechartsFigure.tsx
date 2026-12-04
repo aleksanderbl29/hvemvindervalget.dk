@@ -1,5 +1,7 @@
 "use client";
 
+import { PARTY_BY_CODE } from "@/data/parties";
+import { chartTheme } from "@/lib/charts/theme";
 import { memo, useMemo } from "react";
 import {
   LineChart,
@@ -34,18 +36,6 @@ type RechartsFigureProps = {
   };
   ariaLabel?: string;
 };
-
-// Default party colors (matching your existing color scheme)
-const DEFAULT_COLORS = [
-  "#ef4444", // A - Red
-  "#06b6d4", // B - Cyan
-  "#2563eb", // V - Blue
-  "#f97316", // O - Orange
-  "#a855f7", // F - Purple
-  "#14b8a6", // K - Teal
-  "#ea580c", // Ø - Orange-red
-  "#71717a", // Å - Gray
-];
 
 function RechartsFigureComponent({ chartData, ariaLabel }: RechartsFigureProps) {
   // Transform data for Recharts format
@@ -114,52 +104,52 @@ function RechartsFigureComponent({ chartData, ariaLabel }: RechartsFigureProps) 
         margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
         aria-label={ariaLabel}
       >
-        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+        <CartesianGrid vertical={false} stroke={chartTheme.grid} />
         <XAxis
           dataKey={chartData.series[0]?.data[0]?.date ? "date" : "x"}
-          stroke="#64748b"
-          style={{ fontFamily: "Montserrat, sans-serif", fontSize: "12px" }}
+          stroke={chartTheme.muted}
+          style={{ fontFamily: chartTheme.fontFamily, fontSize: "12px" }}
           label={
             chartData.xAxisLabel
               ? {
                   value: chartData.xAxisLabel,
                   position: "insideBottom",
                   offset: -5,
-                  style: { fontFamily: "Montserrat, sans-serif" },
+                  style: { fontFamily: chartTheme.fontFamily },
                 }
               : undefined
           }
         />
         <YAxis
-          stroke="#64748b"
-          style={{ fontFamily: "Montserrat, sans-serif", fontSize: "12px" }}
+          stroke={chartTheme.muted}
+          style={{ fontFamily: chartTheme.fontFamily, fontSize: "12px" }}
           label={
             chartData.yAxisLabel
               ? {
                   value: chartData.yAxisLabel,
                   angle: -90,
                   position: "insideLeft",
-                  style: { fontFamily: "Montserrat, sans-serif" },
+                  style: { fontFamily: chartTheme.fontFamily },
                 }
               : undefined
           }
         />
         <Tooltip
           contentStyle={{
-            backgroundColor: "white",
-            border: "1px solid #e2e8f0",
-            borderRadius: "6px",
-            fontFamily: "Montserrat, sans-serif",
+            backgroundColor: chartTheme.background,
+            border: `1px solid ${chartTheme.grid}`,
+            borderRadius: "2px",
+            fontFamily: chartTheme.fontFamily,
           }}
         />
         {chartData.series.length > 1 && (
           <Legend
-            wrapperStyle={{ fontFamily: "Montserrat, sans-serif" }}
+            wrapperStyle={{ fontFamily: chartTheme.fontFamily }}
           />
         )}
         {chartData.series.map((series, index) => {
           const Component = chartData.type === "line" ? Line : Bar;
-          const color = series.color ?? DEFAULT_COLORS[index % DEFAULT_COLORS.length];
+          const color = series.color ?? PARTY_BY_CODE[series.name]?.color ?? chartTheme.seriesColors[index % chartTheme.seriesColors.length];
 
           return (
             <Component

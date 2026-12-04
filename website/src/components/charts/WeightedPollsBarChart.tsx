@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShare } from "@/lib/polls/format";
 import { useMemo } from "react";
 import { PARTY_BY_CODE, partyColor } from "@/data/parties";
 
@@ -17,14 +18,6 @@ type Props = {
   sortBy?: SortBy;
   pollsters?: string[];
 };
-
-function isLightColor(hex: string): boolean {
-  const h = hex.replace("#", "");
-  const r = parseInt(h.substring(0, 2), 16);
-  const g = parseInt(h.substring(2, 4), 16);
-  const b = parseInt(h.substring(4, 6), 16);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 160;
-}
 
 export function WeightedPollsBarChart({ data, updatedAt, sortBy = "size", pollsters }: Props) {
   const sorted = useMemo(
@@ -49,55 +42,51 @@ export function WeightedPollsBarChart({ data, updatedAt, sortBy = "size", pollst
   const maxValue = Math.max(...sorted.map((d) => d.value), 1);
 
   return (
-    <div className="space-y-0">
-      {sorted.map((entry, i) => {
+    <div className="space-y-5">
+      {sorted.map((entry) => {
         const party = PARTY_BY_CODE[entry.party_code];
         const color = partyColor(entry.party_code);
         const barPct = (entry.value / maxValue) * 100;
-        const light = isLightColor(color);
-        const isFirst = i === 0;
 
         return (
           <div
             key={entry.party_code}
-            className={`flex items-center gap-3 px-1 py-[5px] ${isFirst ? "" : "border-t border-slate-100"}`}
+            className="grid grid-cols-[20px_1fr_auto] items-baseline gap-x-3 gap-y-2"
           >
             {/* Party letter badge */}
             <div
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-bold"
-              style={{ backgroundColor: color, color: light ? "#1e293b" : "#ffffff" }}
+              className="w-5 shrink-0 text-xs font-bold"
+              style={{ color: "#202321", borderBottom: `2px solid ${color}` }}
             >
               {entry.party_code}
             </div>
 
             {/* Party name */}
-            <div className="w-40 shrink-0 truncate text-sm text-slate-700">
+            <div className="min-w-0 text-sm text-slate-700">
               {party?.shortName ?? entry.party_code}
             </div>
 
             {/* Bar track */}
-            <div className="relative h-6 flex-1 overflow-hidden rounded-sm bg-slate-100">
+            <div className="order-last col-span-3 h-1.5 overflow-hidden bg-[var(--chart-track)]">
               <div
-                className="h-full rounded-sm"
+                className="h-full"
                 style={{
                   width: `${barPct}%`,
                   backgroundColor: color,
-                  opacity: 0.82,
-                  transition: "width 0.4s ease",
                 }}
               />
             </div>
 
             {/* Percentage */}
             <div className="w-12 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-800">
-              {entry.value.toFixed(1)}%
+              {formatShare(entry.value)}
             </div>
           </div>
         );
       })}
 
       {(updatedAt || (pollsters && pollsters.length > 0)) && (
-        <p className="pt-5 text-[11px] text-slate-400">
+        <p className="pt-5 text-xs text-slate-500">
           {updatedAt && (
             <>
               Opdateret:{" "}
@@ -110,7 +99,7 @@ export function WeightedPollsBarChart({ data, updatedAt, sortBy = "size", pollst
           )}
           {updatedAt && pollsters && pollsters.length > 0 && " · "}
           {pollsters && pollsters.length > 0 && (
-            <>Baseret på data fra: {pollsters.join(", ")}</>
+            <>Målinger fra {pollsters.join(", ")}</>
           )}
         </p>
       )}

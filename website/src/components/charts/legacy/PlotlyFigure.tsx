@@ -5,6 +5,7 @@
  * This component is not used in the main application but preserved for reference.
  */
 
+import { chartTheme } from "@/lib/charts/theme";
 import { memo, useEffect } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "plotly.js-basic-dist";
@@ -38,6 +39,7 @@ function PlotlyFigureComponent({ spec, ariaLabel }: PlotlyFigureProps) {
       data={spec.data as unknown as Data[]}
       layout={{
         ...spec.layout,
+        colorway: chartTheme.seriesColors,
         autosize: true,
         margin: {
           t: 48,
@@ -47,8 +49,21 @@ function PlotlyFigureComponent({ spec, ariaLabel }: PlotlyFigureProps) {
           ...(spec.layout?.margin as Record<string, number>),
         },
         font: {
-          family: "Montserrat, sans-serif",
           ...(spec.layout?.font as Record<string, unknown>),
+          family: chartTheme.fontFamily,
+          color: chartTheme.muted,
+        },
+        xaxis: {
+          ...(spec.layout?.xaxis as Record<string, unknown>),
+          gridcolor: chartTheme.grid,
+          linecolor: chartTheme.axis,
+          zerolinecolor: chartTheme.grid,
+        },
+        yaxis: {
+          ...(spec.layout?.yaxis as Record<string, unknown>),
+          gridcolor: chartTheme.grid,
+          linecolor: chartTheme.axis,
+          zerolinecolor: chartTheme.grid,
         },
         paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(0,0,0,0)",

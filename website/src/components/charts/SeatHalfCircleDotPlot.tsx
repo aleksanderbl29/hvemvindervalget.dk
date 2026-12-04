@@ -30,14 +30,6 @@ type DotPosition = {
 
 const ROW_CAPACITIES = [42, 34, 29, 24, 20, 15, 11];
 
-function hexToRgba(hex: string, alpha: number): string {
-  const normalized = hex.replace("#", "");
-  const r = Number.parseInt(normalized.slice(0, 2), 16);
-  const g = Number.parseInt(normalized.slice(2, 4), 16);
-  const b = Number.parseInt(normalized.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 function allocateSeats(data: ModelSummaryDatum[]): SeatAllocation[] {
   const sorted = [...data]
     .filter((entry) => entry.value > 0)
@@ -122,27 +114,10 @@ function buildDots(data: SeatAllocation[]): Dot[] {
   }));
 }
 
-function buildPartyBackgrounds(dots: Dot[]) {
-  const byParty = new Map<string, Dot[]>();
-
-  dots.forEach((dot) => {
-    const current = byParty.get(dot.partyCode) ?? [];
-    current.push(dot);
-    byParty.set(dot.partyCode, current);
-  });
-
-  return Array.from(byParty.entries()).map(([partyCode, partyDots]) => ({
-    partyCode,
-    color: partyColor(partyCode),
-    dots: partyDots,
-  }));
-}
-
 export function SeatHalfCircleDotPlot({ data }: SeatHalfCircleDotPlotProps) {
   const allocation = allocateSeats(data);
   const totalSeats = allocation.reduce((sum, entry) => sum + entry.seats, 0);
   const dots = buildDots(allocation);
-  const partyBackgrounds = buildPartyBackgrounds(dots);
   const width = 700;
   const height = 420;
   const majoritySeats = 90;
@@ -156,39 +131,6 @@ export function SeatHalfCircleDotPlot({ data }: SeatHalfCircleDotPlotProps) {
           role="img"
           aria-label="Halvcirkel med mandatfordeling"
         >
-          <defs>
-            <filter id="partyHalo" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="4.2" />
-            </filter>
-            <filter id="partyHaloShadow" x="-30%" y="-30%" width="160%" height="160%">
-              <feDropShadow dx="0" dy="1.6" stdDeviation="3.2" floodColor="#0f172a" floodOpacity="0.06" />
-            </filter>
-          </defs>
-
-          <path
-            d={`M 50 ${height - 28} A 300 300 0 0 1 650 ${height - 28}`}
-            fill="none"
-            stroke="#e2e8f0"
-            strokeWidth="2"
-            strokeDasharray="4 6"
-          />
-
-          {partyBackgrounds.map((background) => (
-            <g key={background.partyCode} filter="url(#partyHaloShadow)">
-              <g filter="url(#partyHalo)">
-                {background.dots.map((dot, index) => (
-                  <circle
-                    key={`${background.partyCode}-halo-${index}`}
-                    cx={dot.x}
-                    cy={dot.y}
-                    r="12.75"
-                    fill={hexToRgba(background.color, background.partyCode === "O" ? 0.2 : 0.16)}
-                  />
-                ))}
-              </g>
-            </g>
-          ))}
-
           {dots.map((dot, index) => (
             <circle
               key={`${dot.partyCode}-${index}`}
@@ -196,27 +138,26 @@ export function SeatHalfCircleDotPlot({ data }: SeatHalfCircleDotPlotProps) {
               cy={dot.y}
               r="7.5"
               fill={dot.color}
-              stroke="rgba(255,255,255,0.6)"
+              stroke="#fafaf8"
               strokeWidth="0.75"
             />
           ))}
 
-          <text x={width / 2} y={height - 6} textAnchor="middle" className="fill-slate-500 text-[12px]">
-            {totalSeats} mandater i alt · flertal ved {majoritySeats}
-          </text>
+
         </svg>
+        <p className="text-center text-xs text-slate-500">{totalSeats} mandater i alt · flertal ved {majoritySeats}</p>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {allocation.map((entry) => (
           <div
             key={entry.partyCode}
-            className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2"
+            className="flex items-center justify-between border-t border-slate-200 py-3"
           >
             <div className="flex min-w-0 items-center gap-2">
               <div
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-bold text-white"
-                style={{ backgroundColor: partyColor(entry.partyCode) }}
+                className="w-5 shrink-0 text-xs font-bold"
+                style={{ color: "#202321", borderBottom: `2px solid ${partyColor(entry.partyCode)}` }}
               >
                 {entry.partyCode}
               </div>
@@ -233,7 +174,7 @@ export function SeatHalfCircleDotPlot({ data }: SeatHalfCircleDotPlotProps) {
         ))}
       </div>
 
-      <p className="text-[11px] text-slate-400">
+      <p className="text-xs text-slate-500">
         Hver prik er ét mandat. Halvcirklen er afrundet til hele mandater ud fra modellens gennemsnit og fordelt fra venstre mod højre efter partiernes ideologiske placering.
       </p>
     </div>

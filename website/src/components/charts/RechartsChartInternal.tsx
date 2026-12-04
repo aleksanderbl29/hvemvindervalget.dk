@@ -1,9 +1,7 @@
 "use client";
 
-/**
- * Internal chart component that imports Recharts directly.
- * This file is code-split via dynamic import in RechartsFigureServer.
- */
+import { PARTY_BY_CODE } from "@/data/parties";
+import { chartTheme } from "@/lib/charts/theme";
 
 import {
   LineChart,
@@ -24,18 +22,6 @@ type ChartData = {
   x?: string | number;
   [key: string]: string | number | undefined;
 };
-
-// Default party colors
-const DEFAULT_COLORS = [
-  "#ef4444", // A - Red
-  "#06b6d4", // B - Cyan
-  "#2563eb", // V - Blue
-  "#f97316", // O - Orange
-  "#a855f7", // F - Purple
-  "#14b8a6", // K - Teal
-  "#ea580c", // Ø - Orange-red
-  "#71717a", // Å - Gray
-];
 
 /**
  * Transforms chart data into Recharts format.
@@ -118,29 +104,29 @@ export function RechartsChartInternal({
           data={transformedData}
           margin={{ top: 5, right: 20, left: 20, bottom: 5 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" strokeWidth={0.5} />
+          <CartesianGrid vertical={false} stroke={chartTheme.grid} strokeWidth={0.5} />
           <XAxis
             dataKey={chartData.series[0]?.data[0]?.date ? "date" : "x"}
-            stroke="#94a3b8"
+            stroke={chartTheme.axis}
             strokeWidth={0.5}
-            style={{ fontFamily: "Montserrat, sans-serif", fontSize: "11px" }}
-            tick={{ fill: "#64748b" }}
+            style={{ fontFamily: chartTheme.fontFamily, fontSize: "11px" }}
+            tick={{ fill: chartTheme.muted }}
             label={
               chartData.xAxisLabel
                 ? {
                     value: chartData.xAxisLabel,
                     position: "insideBottom",
                     offset: -5,
-                    style: { fontFamily: "Montserrat, sans-serif", fontSize: "11px" },
+                    style: { fontFamily: chartTheme.fontFamily, fontSize: "11px" },
                   }
                 : undefined
             }
           />
           <YAxis
-            stroke="#94a3b8"
+            stroke={chartTheme.axis}
             strokeWidth={0.5}
-            style={{ fontFamily: "Montserrat, sans-serif", fontSize: "11px" }}
-            tick={{ fill: "#64748b" }}
+            style={{ fontFamily: chartTheme.fontFamily, fontSize: "11px" }}
+            tick={{ fill: chartTheme.muted }}
             {...(chartData.type === "bar" || chartData.type === "area"
               ? {
                   domain: [0, 100],
@@ -154,13 +140,13 @@ export function RechartsChartInternal({
                     value: chartData.yAxisLabel,
                     angle: -90,
                     position: "insideLeft",
-                    style: { fontFamily: "Montserrat, sans-serif", fontSize: "11px" },
+                    style: { fontFamily: chartTheme.fontFamily, fontSize: "11px" },
                   }
                 : undefined
             }
           />
           {chartData.series.map((series, index) => {
-            const color = series.color ?? DEFAULT_COLORS[index % DEFAULT_COLORS.length];
+            const color = series.color ?? PARTY_BY_CODE[series.name]?.color ?? chartTheme.seriesColors[index % chartTheme.seriesColors.length];
 
             if (chartData.type === "bar") {
               return (

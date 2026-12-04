@@ -16,8 +16,7 @@ export default function Kommunalvalg2025Page() {
         Hvem vinder valget?
       </h1>
       <p className="mt-4 text-base text-slate-600">
-        Sitet er under oprydning, mens dataformatet stabiliseres. Indholdet kommer
-        løbende tilbage.
+        Vi opdaterer siden om kommunalvalget i 2025. Indholdet er ikke tilgængeligt lige nu.
       </p>
     </main>
   );

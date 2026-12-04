@@ -38,30 +38,32 @@ export default function MetoderPage() {
           </h2>
 
           <p>
-            Alle meningsmålinger kombineres til ét vægtet gennemsnit, hvor hver måling
-            tildeles en vægt baseret på dens <em>alder</em> og <em>stikprøvestørrelse</em>:
+            Vi beregner gennemsnittet ved at vægte hver måling efter dens
+            <em> alder</em> og <em>antal deltagere</em>. Vægten er produktet af de to vægte.
           </p>
 
           <BlockMath math="w_i \;=\; w_{\text{tid},i} \times w_{\text{størrelse},i}" />
 
           <p>
-            Hvor tidsvægten har en halveringstid på 14 dage. Det betyder at en 14 dage gammel måling <em>vejer</em> halvt så meget som en ny måling.
+            Tidsvægten halveres for hver 14 dage. En 14 dage gammel måling får derfor
+            halvt så stor tidsvægt som en ny måling.
           </p>
 
           <BlockMath math="w_{\text{tid},i} \;=\; 2^{-a_i \,/\, 14}" />
 
           <p>
-            Derudover tilføjer vi en vægt for stikprøvestørrelsen, der øges med antallet af respondenter. Her udregnes vægten med kvadratroden af <em>n</em> for at få en aftagende marginalvægt.
+            Vi vægter også efter antallet af deltagere, <em>n</em>. Vægten er kvadratroden
+            af <em>n</em>, så en fordobling af antallet af deltagere giver mindre end dobbelt vægt.
           </p>
 
           <BlockMath math="w_{\text{størrelse},i} \;=\; \sqrt{n_i}" />
 
-          <p>Den estimerede stemmeandel for parti <InlineMath math="p" /> er altså:</p>
+          <p>Vi beregner stemmeandelen for parti <InlineMath math="p" /> med følgende formel.</p>
 
           <BlockMath math="\hat{v}_p \;=\; \frac{\sum_{i} w_i\, v_{ip}}{\sum_{i} w_i}" />
 
           <p className="text-sm text-slate-500 pt-2">
-            Den fulde implementering kan ses i{" "}
+            Se beregningerne i{" "}
             <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/polls.R#L97-L126">
               polls.R
             </InlineLink>
@@ -75,40 +77,36 @@ export default function MetoderPage() {
           </h2>
 
           <p>
-            Det vægtede gennemsnit er kun første skridt. Selve prognosemodellen prøver
-            derefter at svare på et lidt større spørgsmål: Hvis der var valg i dag, hvad
-            er så det mest sandsynlige resultat?
+            Modellen beregner partiernes forventede stemmeandele og mandater,
+            hvis der var valg i dag.
           </p>
 
           <p>
-            Modellen tager udgangspunkt i de nyeste meningsmålinger, men den kigger også
-            på, om nogle analyseinstitutter ofte ligger lidt højere eller lavere for bestemte
-            partier. På den måde forsøger modellen at skelne mellem en reel bevægelse i
-            vælgerne og forskelle i måden, målingerne bliver lavet på.
+            Modellen bruger de nyeste meningsmålinger og tager højde for systematiske
+            forskelle mellem institutterne. Nogle institutter måler ofte en højere
+            eller lavere opbakning til bestemte partier. Modellen forsøger at skelne
+            disse forskelle fra ændringer i vælgernes opbakning.
           </p>
 
           <p>
-            Samtidig bruger modellen tidligere valgresultater som et slags startpunkt. Det
-            gør især en forskel, når der er få friske målinger, eller når usikkerheden er
-            stor. Historikken bestemmer ikke resultatet, men hjælper modellen med at holde
-            sig til det, der virker realistisk.
+            Tidligere valgresultater indgår også i beregningen. De har især betydning,
+            når der er få nye målinger, eller usikkerheden er stor.
           </p>
 
           <p>
-            I stedet for kun at lave ét enkelt bud beregner modellen mange mulige valgudfald.
-            Nogle udfald giver lidt mere til et parti, andre lidt mindre. Til sidst samles
-            de mange beregninger til det gennemsnit og det usikkerhedsinterval, der vises på
-            siden.
+            Modellen beregner mange mulige valgudfald med forskellige stemmeandele
+            til partierne. På siden viser vi gennemsnittet og usikkerhedsintervallet
+            fra disse beregninger.
           </p>
 
           <p>
-            Når stemmeprognosen er klar, bliver den oversat til mandater. Her tager modellen
-            højde for, at mandater fordeles i storkredse og ikke kun på landsplan. Derfor kan
-            to partier med næsten samme stemmeandel godt ende med forskelligt antal mandater.
+            Modellen omsætter stemmeandelene til mandater og tager højde for fordelingen
+            i storkredse. Derfor kan to partier med næsten samme stemmeandel få
+            forskelligt antal mandater.
           </p>
 
           <p className="text-sm text-slate-500 pt-2">
-            Den fulde implementering kan ses i{" "}
+            Se beregningerne i{" "}
             <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/model.R">
               model.R
             </InlineLink>

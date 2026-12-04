@@ -1,5 +1,7 @@
 "use client";
 
+import { formatShare } from "@/lib/polls/format";
+import { chartTheme } from "@/lib/charts/theme";
 import { useState, useLayoutEffect, useMemo, useRef, useCallback, useSyncExternalStore } from "react";
 import {
   LineChart,
@@ -112,7 +114,9 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
     const base = buildChartRows(chartData);
     // ReferenceLine on a categorical XAxis only renders when the x value exists
     // in the data array — inject the date as a data-less row if absent.
-    if (!base.find((r) => r.date === ELECTION_ANNOUNCED_DATE)) {
+    const first = base[0];
+    const last = base[base.length - 1];
+    if (first && last && first.date <= ELECTION_ANNOUNCED_DATE && last.date >= ELECTION_ANNOUNCED_DATE && !base.find((r) => r.date === ELECTION_ANNOUNCED_DATE)) {
       const insertAt = base.findIndex((r) => r.date > ELECTION_ANNOUNCED_DATE);
       const refRow: ChartRow = { date: ELECTION_ANNOUNCED_DATE };
       if (insertAt === -1) base.push(refRow);
@@ -220,7 +224,7 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
       {/* Chart */}
       <div style={{ height, minHeight: "280px" }} className="w-full">
         {!ready ? (
-          <div className="h-full w-full animate-pulse rounded-lg bg-slate-100" />
+          <div className="h-full w-full animate-pulse bg-slate-100" />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
@@ -229,37 +233,37 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
               onClick={handleChartClick}
               style={{ cursor: "pointer" }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" strokeWidth={0.5} />
+              <CartesianGrid vertical={false} stroke={chartTheme.grid} strokeWidth={0.5} />
               <XAxis
                 dataKey="date"
-                stroke="#94a3b8"
+                stroke={chartTheme.axis}
                 strokeWidth={0.5}
-                tick={{ fill: "#64748b", fontSize: 11, fontFamily: "Montserrat, sans-serif" }}
+                tick={{ fill: chartTheme.muted, fontSize: 11, fontFamily: chartTheme.fontFamily }}
                 tickFormatter={xTickFormatter}
                 minTickGap={40}
               />
               <YAxis
-                stroke="#94a3b8"
+                stroke={chartTheme.axis}
                 strokeWidth={0.5}
-                tick={{ fill: "#64748b", fontSize: 11, fontFamily: "Montserrat, sans-serif" }}
+                tick={{ fill: chartTheme.muted, fontSize: 11, fontFamily: chartTheme.fontFamily }}
                 tickFormatter={(v: number) => `${v}%`}
                 width={38}
               />
               <Tooltip
                 content={tooltipContent}
-                cursor={{ stroke: "#94a3b8", strokeWidth: 1, strokeDasharray: "4 2" }}
+                cursor={{ stroke: chartTheme.axis, strokeWidth: 1, strokeDasharray: "4 2" }}
               />
               <ReferenceLine
                 x={ELECTION_ANNOUNCED_DATE}
-                stroke="#94a3b8"
+                stroke={chartTheme.axis}
                 strokeDasharray="4 3"
                 strokeWidth={1}
                 label={{
                   value: "Valg udskrevet",
                   position: "insideTopRight",
                   fontSize: 10,
-                  fill: "#94a3b8",
-                  fontFamily: "Montserrat, sans-serif",
+                  fill: chartTheme.axis,
+                  fontFamily: chartTheme.fontFamily,
                   dy: 4,
                 }}
               />
@@ -282,7 +286,7 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
       </div>
 
       {/* Date + pollster row */}
-      <div className="flex items-center justify-between gap-4 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <span className="text-xs text-slate-400">
           {hoveredLabel ? (
             <span className="font-medium text-slate-600">{formatDate(hoveredLabel)}</span>
@@ -327,7 +331,7 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
           {activePollsters.map((p) => (
             <div
               key={p.name}
-              className="flex items-center gap-1.5 rounded-md border border-slate-100 bg-white px-2 py-1 shadow-sm"
+              className="flex items-center gap-1.5 py-1"
               title={p.name}
             >
               <Image
@@ -344,27 +348,27 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
       </div>
 
       {/* Party badges */}
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {sortedParties.map(({ code, value, color }) => {
           const party = PARTY_BY_CODE[code];
-          const isLight = isLightColor(color);
+
           return (
             <div
               key={code}
-              className="flex items-center gap-2 rounded-lg border border-slate-100 bg-white px-2 py-1.5 shadow-sm"
+              className="flex items-center gap-2 border-t border-slate-200 py-3"
             >
               <div
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded font-bold text-xs"
-                style={{ backgroundColor: color, color: isLight ? "#1e293b" : "#ffffff" }}
+                className="w-5 shrink-0 font-bold text-xs"
+                style={{ color: "#202321", borderBottom: `2px solid ${color}` }}
               >
                 {code}
               </div>
               <div className="min-w-0">
-                <div className="truncate text-[10px] leading-tight text-slate-500">
+                <div className="truncate text-xs leading-tight text-slate-500">
                   {party?.shortName ?? code}
                 </div>
                 <div className="text-sm font-semibold leading-tight text-slate-800">
-                  {value !== null ? `${(value as number).toFixed(1)}%` : "–"}
+                  {value !== null ? formatShare(value) : "–"}
                 </div>
               </div>
             </div>
@@ -372,18 +376,9 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
         })}
       </div>
 
-      <p className="mt-2 text-[11px] text-slate-400">
+      <p className="mt-2 text-xs text-slate-500">
         Kun opstillingsberettigede partier vises
       </p>
     </div>
   );
-}
-
-/** Returns true if a hex color is perceptually light (use dark text on it). */
-function isLightColor(hex: string): boolean {
-  const h = hex.replace("#", "");
-  const r = parseInt(h.substring(0, 2), 16);
-  const g = parseInt(h.substring(2, 4), 16);
-  const b = parseInt(h.substring(4, 6), 16);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 160;
 }
