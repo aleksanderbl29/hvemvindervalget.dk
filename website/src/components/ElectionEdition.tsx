@@ -32,6 +32,7 @@ export function ElectionEdition() {
             ))}
           </ol>
           <div className="result-scale" aria-hidden="true"><span>0 %</span><span>15 %</span><span>30 %</span></div>
+          <a className="mt-4 inline-block text-sm underline" href="https://www.dst.dk/valg/Valg1968094/valgopg/valgopgHL.htm">Fintælling · Danmarks Statistik</a>
         </section>
       </div>
       <nav className="edition-index" aria-label="Udforsk valget">
