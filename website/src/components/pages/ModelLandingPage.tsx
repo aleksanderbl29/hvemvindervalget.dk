@@ -233,7 +233,7 @@ function renderSectionState(status: SectionStatus, emptyMessage: string) {
   if (status === "error") {
     return (
       <p className="text-sm text-slate-500">
-        Data kunne ikke hentes fra databasen. Tjek serverlogs for detaljer.
+        Vi kan ikke vise prognosen lige nu. Prøv igen senere.
       </p>
     );
   }
@@ -255,8 +255,8 @@ export async function ModelLandingPage() {
             Modellens prognose for folketingsvalget
           </h2>
           <p className="mt-4 text-base text-slate-600">
-            Her vises modellens forventede stemmeandel og mandatfordeling på baggrund af den seneste
-            modelkørsel. Intervallerne viser spændet fra 10. til 90. percentil. Læs mere om modellen{" "}
+            Tallene viser modellens forventede stemmeandele og mandater fra den seneste
+            beregning. Intervallerne går fra 10. til 90. percentil. Læs om modellen{" "}
             <InlineLink href="/om/metoder">her</InlineLink>.
           </p>
         </section>
@@ -272,13 +272,13 @@ export async function ModelLandingPage() {
             <section className="rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-sm">
               <ChartShell
                 title="Stemmeprognose"
-                description="Modelens gennemsnitlige stemmeandel for hvert parti."
+                description="Modellens gennemsnitlige stemmeandel for hvert parti."
                 variant="bare"
               >
                 {voteForecast.status === "ok" ? (
                   <VoteShareBarChart data={voteForecast.data} />
                 ) : (
-                  renderSectionState(voteForecast.status, "Ingen stemmeprognose fundet i databasen.")
+                  renderSectionState(voteForecast.status, "Vi har ingen stemmeprognose at vise endnu.")
                 )}
               </ChartShell>
             </section>
@@ -292,7 +292,7 @@ export async function ModelLandingPage() {
                 {seatForecast.status === "ok" ? (
                   <SeatHalfCircleDotPlot data={seatForecast.data} />
                 ) : (
-                  renderSectionState(seatForecast.status, "Ingen mandatprognose fundet i databasen.")
+                  renderSectionState(seatForecast.status, "Vi har ingen mandatprognose at vise endnu.")
                 )}
               </ChartShell>
             </section>

@@ -99,7 +99,7 @@ export function WeightedPollsBarChart({ data, updatedAt, sortBy = "size", pollst
           )}
           {updatedAt && pollsters && pollsters.length > 0 && " · "}
           {pollsters && pollsters.length > 0 && (
-            <>Baseret på data fra: {pollsters.join(", ")}</>
+            <>Målinger fra {pollsters.join(", ")}</>
           )}
         </p>
       )}

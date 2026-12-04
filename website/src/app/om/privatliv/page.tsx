@@ -46,7 +46,7 @@ export default function PrivacyPage() {
             <li>Hvorfra besøget kommer (f.eks. søgemaskine eller direkte link)</li>
             <li>Browser og operativsystem</li>
             <li>Enhedstype (mobil, tablet eller computer)</li>
-            <li>Land baseret på IP-adresse — selve IP-adressen gemmes ikke</li>
+            <li>Land baseret på IP-adresse. Vi gemmer ikke selve IP-adressen.</li>
           </ul>
           <p className="mt-3">
             Der indsamles ingen personoplysninger. Det er ikke muligt at

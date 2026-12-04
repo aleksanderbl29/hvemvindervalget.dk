@@ -11,7 +11,7 @@ export default function ScenarierPage() {
     <main className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="text-2xl font-semibold text-slate-900">Scenarier</h1>
       <p className="mt-2 text-sm text-slate-600">
-        Kommer snart. Scenarieanalyserne er midlertidigt slået fra.
+        Scenarieanalyserne er midlertidigt slået fra.
       </p>
     </main>
   );
