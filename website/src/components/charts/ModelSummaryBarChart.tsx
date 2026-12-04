@@ -32,14 +32,6 @@ function formatRange(
   return `${formatValue(lowerBound, format)} - ${formatValue(upperBound, format)}`;
 }
 
-function isLightColor(hex: string): boolean {
-  const h = hex.replace("#", "");
-  const r = parseInt(h.substring(0, 2), 16);
-  const g = parseInt(h.substring(2, 4), 16);
-  const b = parseInt(h.substring(4, 6), 16);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 160;
-}
-
 export function ModelSummaryBarChart({
   data,
   format,
@@ -59,7 +51,6 @@ export function ModelSummaryBarChart({
       {sortedData.map((entry, index) => {
         const party = PARTY_BY_CODE[entry.partyCode];
         const color = partyColor(entry.partyCode);
-        const light = isLightColor(color);
         const meanWidth = (entry.value / maxValue) * 100;
         const lowerBound = entry.lowerBound ?? entry.value;
         const upperBound = entry.upperBound ?? entry.value;
@@ -74,8 +65,8 @@ export function ModelSummaryBarChart({
           >
             <div className="flex items-center gap-3">
               <div
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-bold"
-                style={{ backgroundColor: color, color: light ? "#1e293b" : "#ffffff" }}
+                className="w-5 shrink-0 text-xs font-bold"
+                style={{ color: "#202321", borderBottom: `2px solid ${color}` }}
               >
                 {entry.partyCode}
               </div>
@@ -94,9 +85,9 @@ export function ModelSummaryBarChart({
               </div>
             </div>
 
-            <div className="relative h-7 overflow-hidden rounded-sm bg-slate-100">
+            <div className="relative h-3 overflow-hidden bg-[var(--chart-track)]">
               <div
-                className="absolute inset-y-0 left-0 rounded-sm opacity-80"
+                className="absolute inset-y-1 left-0"
                 style={{
                   width: `${Math.max(meanWidth, 1)}%`,
                   backgroundColor: color,
@@ -106,7 +97,7 @@ export function ModelSummaryBarChart({
 
               {entry.lowerBound !== null && entry.upperBound !== null ? (
                 <div
-                  className="absolute inset-y-1 rounded-sm opacity-40"
+                  className="absolute inset-y-0 opacity-30"
                   style={{
                     left: `${intervalLeft}%`,
                     width: `${Math.max(intervalWidth, 1)}%`,
@@ -126,7 +117,7 @@ export function ModelSummaryBarChart({
         );
       })}
 
-      <p className="pt-2 text-[11px] text-slate-400">
+      <p className="pt-2 text-xs text-slate-500">
         {formatMessage("modelSummary.description", { rangeLabel: rangeLabel.toLowerCase() })}
       </p>
     </div>

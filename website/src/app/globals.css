@@ -79,3 +79,6 @@ main section.rounded-3xl { border-radius: 0; box-shadow: none; }
 .site-footer { border-top: 1px solid var(--border-soft); color: #626963; }
 .footer-link:hover { color: #202321; text-decoration: underline; text-underline-offset: 4px; }
 .header-nav-button:active, .edition-action:active { opacity: .65; }
+
+:root { --chart-track: #eeefeb; }
+.recharts-wrapper { font-family: Arial, Helvetica, sans-serif; }
