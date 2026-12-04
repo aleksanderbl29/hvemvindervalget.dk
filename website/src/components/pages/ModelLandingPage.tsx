@@ -245,15 +245,15 @@ export async function ModelLandingPage() {
   const { databaseConfigured, voteForecast, seatForecast } = await loadModelPageData();
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
+    <section className="mx-auto max-w-6xl px-4 py-10">
       <div className="space-y-8">
         <section className="max-w-3xl">
           <p className="text-xs uppercase tracking-[0.3em] text-slate-500">
             Model
           </p>
-          <h1 className="mt-3 text-4xl font-semibold text-slate-900">
+          <h2 className="mt-3 text-4xl font-semibold text-slate-900">
             Modellens prognose for folketingsvalget
-          </h1>
+          </h2>
           <p className="mt-4 text-base text-slate-600">
             Her vises modellens forventede stemmeandel og mandatfordeling på baggrund af den seneste
             modelkørsel. Intervallerne viser spændet fra 10. til 90. percentil. Læs mere om modellen{" "}
@@ -299,6 +299,6 @@ export async function ModelLandingPage() {
           </div>
         )}
       </div>
-    </main>
+    </section>
   );
 }

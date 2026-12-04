@@ -114,3 +114,37 @@ main > section.rounded-3xl, main section.rounded-3xl {
   border-radius: 4px;
   box-shadow: none;
 }
+
+.edition { max-width: 72rem; margin: auto; padding: clamp(24px, 5vw, 68px) 24px; }
+.edition-rule, .edition-label, .result-scale {
+  font: 600 .74rem/1.5 ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.edition-rule { display: flex; justify-content: space-between; border-top: 2px solid; padding-top: 9px; }
+.edition-spread { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 84px); align-items: center; padding: clamp(34px, 5vw, 76px) 0; }
+.edition-label { color: #53665e; }
+.edition-title { font-size: clamp(4rem, 7.7vw, 7rem); line-height: .96; margin: 20px 0; }
+.edition-intro { max-width: 37ch; font-size: 1.15rem; line-height: 1.6; }
+.edition-action { display: inline-flex; gap: 24px; background: #163b39; color: white; margin-top: 28px; padding: 14px 19px; border-radius: 3px; font-weight: 600; }
+.edition-action:hover { background: #265651; }
+.result-sheet { background: #fffefa; padding: clamp(20px, 3vw, 38px); border: 1px solid #c2c9c0; }
+.result-sheet h2 { font: 500 clamp(26px, 3vw, 38px)/1.15 Georgia, serif; margin: 22px 0 5px; letter-spacing: -.04em; }
+.result-sheet p, .result-scale { color: #53665e; }
+.result-sheet ol { display: grid; gap: 15px; margin: 25px 0 7px; }
+.result-sheet li { display: grid; grid-template-columns: 1fr auto; gap: 4px; font-size: .95rem; }
+.result-track { grid-column: span 2; background: #efefe8; height: 10px; }
+.result-track div { height: 100%; }
+.result-scale, .edition-index, .edition-index a { display: flex; justify-content: space-between; }
+.edition-index { border-block: 1px solid #aebbb2; gap: 40px; }
+.edition-index a { flex: 1; padding: 18px 0; font-size: 1.1rem; gap: 12px; }
+.edition-index a:hover { text-decoration: underline; }
+@media (max-width: 720px) {
+  .edition-spread { grid-template-columns: 1fr; }
+  .edition-index { flex-direction: column; gap: 0; }
+  .edition-index a + a { border-top: 1px solid #ccd2ca; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edition-spread { animation: edition-enter .45s ease-out both; }
+  @keyframes edition-enter { from { opacity: 0; transform: translateY(8px); } }
+}
