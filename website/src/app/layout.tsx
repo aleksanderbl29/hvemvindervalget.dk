@@ -15,12 +15,12 @@ export const metadata: Metadata = {
     template: `Hvem vinder valget? | ${currentElection.name}`,
   },
   description:
-    `Valgprognoser for ${currentElection.name.toLowerCase()}. Kombinerer meningsmålinger, sociodemografi og historiske valg.`,
+    `Meningsmålinger og vægtet gennemsnit for ${currentElection.name.toLowerCase()}. Følg partiernes opbakning og læs om metoden.`,
   authors: [{ name: "Aleksander Bang-Larsen" }],
   openGraph: {
     title: `Hvem vinder valget? | ${currentElection.name}`,
     description:
-      `Valgprognoser for ${currentElection.name.toLowerCase()}. Kombinerer meningsmålinger, sociodemografi og historiske valg.`,
+      `Meningsmålinger og vægtet gennemsnit for ${currentElection.name.toLowerCase()}. Følg partiernes opbakning og læs om metoden.`,
     url: "https://www.hvemvindervalget.dk",
     siteName: "Hvem vinder valget?",
     type: "website",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `Hvem vinder valget? | ${currentElection.name}`,
     description:
-      `Valgprognoser for ${currentElection.name.toLowerCase()}. Kombinerer meningsmålinger, sociodemografi og historiske valg.`,
+      `Meningsmålinger og vægtet gennemsnit for ${currentElection.name.toLowerCase()}. Følg partiernes opbakning og læs om metoden.`,
   },
 };
 

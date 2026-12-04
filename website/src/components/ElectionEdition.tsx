@@ -34,7 +34,7 @@ export function ElectionEdition() {
         </section>
       </div>
       <nav className="edition-index" aria-label="Udforsk valget">
-        <Link href="/fv26">Det vægtede gennemsnit <span aria-hidden="true">→</span></Link>
+        <Link href="/">Det vægtede gennemsnit <span aria-hidden="true">→</span></Link>
         <Link href="/om/metoder">Sådan læses prognosen <span aria-hidden="true">→</span></Link>
       </nav>
     </section>

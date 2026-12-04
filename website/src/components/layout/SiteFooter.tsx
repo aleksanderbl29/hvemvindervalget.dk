@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function SiteFooter() {
   const year = new Date().getFullYear();
 
@@ -9,6 +11,9 @@ export function SiteFooter() {
           <span>{year} Hvem vinder valget?</span>
         </p>
 
+        <nav className="flex flex-wrap gap-x-6 gap-y-3" aria-label="Læs videre">
+          <Link className="footer-link" href="/valg/2022">Valget i 2022</Link>
+          <Link className="footer-link" href="/om/metoder">Metode</Link>
         <a
           href="https://github.com/aleksanderbl29/hvemvindervalget.dk"
           target="_blank"
@@ -17,6 +22,7 @@ export function SiteFooter() {
         >
           Besøg på GitHub
         </a>
+        </nav>
       </div>
     </footer>
   );

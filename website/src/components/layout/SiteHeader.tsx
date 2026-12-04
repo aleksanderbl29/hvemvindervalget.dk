@@ -10,8 +10,9 @@ const defaultInactiveClassName =
   "text-slate-500 hover:text-slate-950";
 
 const navLinks = [
-  { href: "/fv26", label: "Folketingsvalg 2026" },
-  { href: "/polls", label: "Meningsmålinger" },
+  { href: "/", label: "Overblik" },
+  { href: "/polls", label: "Målingerne" },
+  { href: "/fv26", label: "Prognose" },
 ];
 
 const omLinks = [
@@ -114,7 +115,7 @@ export function SiteHeader() {
                 href={link.href}
                 aria-current={pathname === link.href ? "page" : undefined}
                 className={`rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                  pathname?.startsWith(link.href) ? defaultActiveClassName : "text-slate-700 hover:bg-slate-50"
+                  pathname === link.href ? defaultActiveClassName : "text-slate-700 hover:bg-slate-50"
                 }`}
                 onClick={() => setIsMobileMenuOpen(false)}
               >

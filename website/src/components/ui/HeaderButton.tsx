@@ -24,7 +24,7 @@ export function HeaderButton({
 }: HeaderButtonProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const isActive = pathname?.startsWith(href);
+  const isActive = pathname === href;
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const supportsViewTransitions =
