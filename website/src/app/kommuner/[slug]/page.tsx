@@ -14,7 +14,7 @@ export default function MunicipalityPage({ params }: MunicipalityPageProps) {
         {params.slug}
       </h1>
       <p className="mt-2 text-sm text-slate-600">
-        Kommer snart. Kommunevisningerne er midlertidigt slået fra.
+        Kommunevisningerne er midlertidigt slået fra.
       </p>
     </main>
   );

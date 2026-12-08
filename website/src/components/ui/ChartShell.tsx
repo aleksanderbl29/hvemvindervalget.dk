@@ -24,16 +24,16 @@ export function ChartShell({
   const outerClassName =
     variant === "bare"
       ? `w-full ${className ?? ""}`
-      : `rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-sm ${className ?? ""}`;
+      : `chart-panel ${className ?? ""}`;
 
   const innerClassName =
     variant === "bare"
       ? "h-full flex flex-col"
-      : "min-h-[320px] rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-4 text-center text-sm text-slate-500";
+      : "min-h-[320px] text-sm text-slate-600";
 
   return (
     <section className={outerClassName}>
-      <header className={variant === "bare" ? "mb-4" : "mb-4"}>
+      <header className="mb-6">
         <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
         {description && (
           <p className="text-sm text-slate-500">{description}</p>

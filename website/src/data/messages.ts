@@ -1,8 +1,8 @@
 export const MESSAGES = {
   "modelSummary.description":
-    "Den morke bjaelke viser modellens gennemsnit, og den lyse markering viser {rangeLabel}.",
+    "Den mørke bjælke viser modellens gennemsnit. Den lyse markering viser {rangeLabel}.",
   "modelLanding.databaseNotConfigured":
-    "Modellen kan ikke vises endnu, fordi databasen ikke er konfigureret.",
+    "Vi kan ikke vise prognosen endnu.",
 } as const;
 
 type MessageKey = keyof typeof MESSAGES;

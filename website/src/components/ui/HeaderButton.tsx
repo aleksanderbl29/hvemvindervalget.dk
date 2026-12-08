@@ -12,9 +12,9 @@ interface HeaderButtonProps {
 }
 
 const defaultActiveClassName =
-  "bg-slate-900 text-white hover:bg-slate-800";
+  "text-slate-950 underline underline-offset-8";
 const defaultInactiveClassName =
-  "border border-slate-200 bg-white text-slate-800 hover:border-slate-400";
+  "text-slate-500 hover:text-slate-950";
 
 export function HeaderButton({
   href,
@@ -24,7 +24,7 @@ export function HeaderButton({
 }: HeaderButtonProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const isActive = pathname?.startsWith(href);
+  const isActive = pathname === href;
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const supportsViewTransitions =
@@ -55,7 +55,8 @@ export function HeaderButton({
     <Link
       href={href}
       onClick={handleClick}
-      className={`header-nav-button rounded-full px-4 py-2 text-sm font-medium ${
+      aria-current={isActive ? "page" : undefined}
+      className={`header-nav-button px-4 py-2 text-sm font-medium ${
         isActive
           ? `header-nav-button--active ${activeClassName}`
           : inactiveClassName

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat } from "next/font/google";
 import { Theme } from "@radix-ui/themes";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -8,9 +7,6 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { UmamiAnalytics } from "@/lib/analytics";
 import { currentElection } from "@/lib/config";
 
-const montserrat = Montserrat({
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.hvemvindervalget.dk"),
@@ -19,12 +15,12 @@ export const metadata: Metadata = {
     template: `Hvem vinder valget? | ${currentElection.name}`,
   },
   description:
-    `Valgprognoser for ${currentElection.name.toLowerCase()}. Kombinerer meningsmålinger, sociodemografi og historiske valg.`,
+    `Meningsmålinger og vægtet gennemsnit for ${currentElection.name.toLowerCase()}. Følg partiernes opbakning og læs om metoden.`,
   authors: [{ name: "Aleksander Bang-Larsen" }],
   openGraph: {
     title: `Hvem vinder valget? | ${currentElection.name}`,
     description:
-      `Valgprognoser for ${currentElection.name.toLowerCase()}. Kombinerer meningsmålinger, sociodemografi og historiske valg.`,
+      `Meningsmålinger og vægtet gennemsnit for ${currentElection.name.toLowerCase()}. Følg partiernes opbakning og læs om metoden.`,
     url: "https://www.hvemvindervalget.dk",
     siteName: "Hvem vinder valget?",
     type: "website",
@@ -33,12 +29,12 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `Hvem vinder valget? | ${currentElection.name}`,
     description:
-      `Valgprognoser for ${currentElection.name.toLowerCase()}. Kombinerer meningsmålinger, sociodemografi og historiske valg.`,
+      `Meningsmålinger og vægtet gennemsnit for ${currentElection.name.toLowerCase()}. Følg partiernes opbakning og læs om metoden.`,
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06162b",
+  themeColor: "#fafaf8",
 };
 
 export default function RootLayout({
@@ -47,14 +43,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="da" className={montserrat.className}>
-      <body className="antialiased bg-slate-50 text-slate-900">
+    <html lang="da">
+      <body className="antialiased">
         <Providers>
           <Theme
-            accentColor="iris"
+            accentColor="teal"
             grayColor="slate"
             panelBackground="solid"
-            radius="large"
+            radius="small"
           >
             <div className="flex min-h-screen flex-col">
               <SiteHeader />

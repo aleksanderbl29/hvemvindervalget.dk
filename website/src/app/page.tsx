@@ -1,13 +1,10 @@
-import { WaitingPage } from "@/components/WaitingPage";
-import { ModelLandingPage } from "@/components/pages/ModelLandingPage";
-import { runtimeConfig } from "@/lib/config";
+import { PollingOverview } from "@/components/pages/PollingOverview";
+import { loadPollHistory, loadWeightedPolls } from "@/lib/polls/data";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  if (runtimeConfig.waitingMode) {
-    return <WaitingPage />;
-  }
-
-  return <ModelLandingPage />;
+  const [average, history] = await Promise.all([loadWeightedPolls(), loadPollHistory()]);
+  return <PollingOverview average={average} history={history} />;
 }
