@@ -17,10 +17,7 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
   return (
     <main className="poll-page">
       <header className="poll-front-heading">
-        <div>
-          <h1>Hvad viser<br />målingerne?</h1>
-          <p>Se partiernes opbakning i meningsmålingerne og det vægtede gennemsnit.</p>
-        </div>
+        <h1>Hvad viser målingerne?</h1>
         <a href="#udvikling" className="text-link">Se tidligere målinger ↓</a>
       </header>
 
@@ -64,7 +61,6 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
           <div className="poll-reading-item">
             <h3>Sådan beregner vi gennemsnittet</h3>
             <p>
-              Vi vægter hver måling efter dens alder og antal deltagere.
               Nyere målinger og målinger med flere deltagere får større vægt.
             </p>
             <Link className="text-link" href="/om/metoder">Sådan vægtes målingerne →</Link>
@@ -87,16 +83,9 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
 
       <PollHistorySection history={history} />
 
-      <section className="poll-next" aria-label="Læs videre">
-        <Link href="/polls">
-          <h2>De enkelte målinger <span aria-hidden="true">→</span></h2>
-          <p>Se dato, institut og stemmeandele for hver måling.</p>
-        </Link>
-        <Link href="/om/metoder">
-          <h2>Metoden bag tallene <span aria-hidden="true">→</span></h2>
-          <p>Læs, hvordan vi vægter målingerne og beregner prognosen.</p>
-        </Link>
-      </section>
+      <Link className="text-link" href="/polls#seneste">
+        Se de seneste målinger fra institutterne <span aria-hidden="true">→</span>
+      </Link>
     </main>
   );
 }

@@ -91,7 +91,7 @@ main section.rounded-3xl { border-radius: 0; box-shadow: none; }
 .text-link:hover { text-decoration: underline; }
 .poll-lead { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 80px; border-top: 1px solid #202321; padding-block: 32px 64px; }
 .poll-section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 32px; }
-.poll-section-heading h2, .poll-next h2, .forecast-waiting h2 { font-size: 22px; font-weight: 500; letter-spacing: -.03em; }
+.poll-section-heading h2, .forecast-waiting h2 { font-size: 22px; font-weight: 500; letter-spacing: -.03em; }
 .poll-section-heading p, .poll-note { color: #626963; font-size: 12px; line-height: 1.65; }
 .poll-section-heading p { margin-top: 8px; }
 .poll-reading { border-left: 1px solid var(--border-soft); padding-left: 32px; }
@@ -104,10 +104,6 @@ main section.rounded-3xl { border-radius: 0; box-shadow: none; }
 .poll-section { padding-block: 32px 48px; border-top: 1px solid var(--border-soft); scroll-margin-top: 24px; }
 .poll-section .poll-note { margin-top: 20px; }
 .poll-empty { padding-block: 32px; max-width: 55ch; color: #626963; line-height: 1.7; }
-.poll-next { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; border-top: 1px solid var(--border-soft); padding-top: 32px; }
-.poll-next h2 { display: flex; justify-content: space-between; gap: 24px; }
-.poll-next p { max-width: 42ch; font-size: 14px; color: #626963; line-height: 1.7; margin-top: 16px; }
-.poll-next a:hover h2 { text-decoration: underline; text-underline-offset: 5px; }
 .poll-table-scroll { overflow-x: auto; }
 .poll-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
 .poll-table th, .poll-table td { text-align: right; border-bottom: 1px solid var(--border-soft); padding: 16px 12px; }
@@ -126,5 +122,5 @@ main section.rounded-3xl { border-radius: 0; box-shadow: none; }
   .poll-front-heading > .text-link { margin-top: 24px; }
   .poll-lead { grid-template-columns: 1fr; gap: 40px; padding-bottom: 40px; }
   .poll-reading { border-left: 0; border-top: 1px solid var(--border-soft); padding-left: 0; padding-top: 32px; }
-  .poll-next, .forecast-waiting { grid-template-columns: 1fr; gap: 32px; }
+  .forecast-waiting { grid-template-columns: 1fr; gap: 32px; }
 }
