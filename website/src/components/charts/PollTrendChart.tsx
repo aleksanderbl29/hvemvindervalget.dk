@@ -133,8 +133,8 @@ export function PollTrendChart({ trend, polls, pollstersByDate = {} }: Props) {
 
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? 10 : 1;
-    if (event.key === "ArrowLeft") setLocked(Math.max(0, (locked ?? lastIndex) - step));
-    else if (event.key === "ArrowRight") setLocked(Math.min(lastIndex, (locked ?? lastIndex) + step));
+    if (event.key === "ArrowLeft") setLocked((current) => Math.max(0, (current ?? lastIndex) - step));
+    else if (event.key === "ArrowRight") setLocked((current) => Math.min(lastIndex, (current ?? lastIndex) + step));
     else if (event.key === "Home") setLocked(0);
     else if (event.key === "End" || event.key === "Escape") setLocked(null);
     else return;
