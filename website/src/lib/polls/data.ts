@@ -3,6 +3,7 @@ import { z } from "zod";
 import { LAST_ELECTION_DATE } from "@/lib/config";
 import { partyColor } from "@/data/parties";
 import type { RechartsChartData } from "@/lib/api/types";
+import { computeTrend, type PollTrend } from "./trend";
 
 const share = z.union([z.number(), z.string().trim().min(1)])
   .transform(Number).pipe(z.number().finite().min(0).max(100));
@@ -29,6 +30,7 @@ export type PollHistory = {
   polls: Poll[];
   lineData: RechartsChartData;
   pollstersByDate: Record<string, string[]>;
+  trend: PollTrend;
 };
 export type WeightedPolls = {
   data: z.infer<typeof weightedRow>[];
@@ -68,6 +70,7 @@ export function buildPollHistory(rows: unknown[]): PollHistory {
         }),
       })),
     },
+    trend: computeTrend(sorted),
     pollstersByDate: Object.fromEntries(dates.map((date) => [
       date, [...new Set((byDate.get(date) ?? []).map((poll) => poll.pollster))].sort(),
     ])),
