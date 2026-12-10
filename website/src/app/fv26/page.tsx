@@ -8,9 +8,10 @@ export const metadata = { title: "Prognose | Hvem vinder valget?" };
 
 export default function ForecastPage() {
   return (
-    <main className="poll-page">
-      <header className="poll-front-heading">
-        <div><h1>Valgprognosen</h1><p>Modellens bud på stemmer og mandater ved folketingsvalget.</p></div>
+    <main className="page">
+      <header className="page-head">
+        <h1>Valgprognosen</h1>
+        <p>Modellens bud på stemmer og mandater ved folketingsvalget.</p>
       </header>
       {runtimeConfig.waitingMode ? (
         <section className="forecast-waiting">
