@@ -217,7 +217,6 @@ main section.rounded-3xl { border-radius: 0; box-shadow: none; }
 
 .forecast-waiting { display: grid; grid-template-columns: 1fr 2fr; gap: 48px; padding-top: 32px; border-top: 1px solid var(--rule); }
 .forecast-waiting p { color: var(--ink-3); line-height: 1.7; max-width: 56ch; }
-.forecast-waiting .text-link { margin-top: 24px; margin-right: 32px; }
 
 @media (max-width: 960px) {
   .front-grid { grid-template-columns: 1fr; gap: 48px; }
@@ -243,3 +242,13 @@ main section.rounded-3xl { border-radius: 0; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
   .trend-dots circle, .trend-lines path, .trend-frame .trend-labels text, .text-link { transition: none; }
 }
+
+/* Forecast ranges */
+.ranges-key-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.ranges-key-band { width: 16px; height: 8px; background: var(--ink-3); opacity: .3; }
+.ranges-track { background: none; border-top: 1px solid var(--rule); top: 5px; height: 0; overflow: visible; }
+.ranges-band { position: absolute; top: -5px; height: 10px; opacity: .28; }
+.ranges-dot { position: absolute; top: -6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper); }
+.forecast-waiting h2 { font-family: var(--font-serif), Georgia, serif; font-size: 26px; font-weight: 500; line-height: 1.2; }
+.forecast-waiting nav { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 20px; }
+.page-head + .page-section { border-top: 0; margin-top: 0; }

@@ -1,9 +1,8 @@
-import { VoteShareBarChart } from "@/components/charts/VoteShareBarChart";
+import { ForecastRanges } from "@/components/charts/ForecastRanges";
 import { formatMessage } from "@/data/messages";
 import { SeatHalfCircleDotPlot } from "@/components/charts/SeatHalfCircleDotPlot";
 import type { ModelSummaryDatum } from "@/components/charts/ModelSummaryBarChart";
 import { InlineLink } from "@/components/ui/InlineLink";
-import { ChartShell } from "@/components/ui/ChartShell";
 import { neon } from "@neondatabase/serverless";
 
 type NumericLike = string | number | null;
@@ -227,13 +226,13 @@ async function loadModelPageData(): Promise<ModelPageData> {
 
 function renderSectionState(status: SectionStatus, emptyMessage: string) {
   if (status === "empty") {
-    return <p className="text-sm text-slate-500">{emptyMessage}</p>;
+    return <p className="empty-state">{emptyMessage}</p>;
   }
 
   if (status === "error") {
     return (
-      <p className="text-sm text-slate-500">
-        Vi kan ikke vise prognosen lige nu. Prøv igen senere.
+      <p className="empty-state">
+        Vi kan ikke hente prognosen lige nu. Prøv igen senere.
       </p>
     );
   }
@@ -244,61 +243,42 @@ function renderSectionState(status: SectionStatus, emptyMessage: string) {
 export async function ModelLandingPage() {
   const { databaseConfigured, voteForecast, seatForecast } = await loadModelPageData();
 
+  if (!databaseConfigured) {
+    return (
+      <section className="page-section">
+        <p className="empty-state">{formatMessage("modelLanding.databaseNotConfigured")}</p>
+      </section>
+    );
+  }
+
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
-      <div className="space-y-8">
-        <section className="max-w-3xl">
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">
-            Model
+    <>
+      <section className="page-section" aria-labelledby="vote-forecast-title">
+        <header className="section-head">
+          <h2 id="vote-forecast-title">Stemmer</h2>
+          <p>
+            Modellens forventede stemmeandel for hvert parti. Båndet viser intervallet fra 10. til 90. percentil:
+            i otte ud af ti beregninger ligger partiet inden for båndet. <InlineLink href="/om/metoder">Sådan virker modellen</InlineLink>
           </p>
-          <h2 className="mt-3 text-4xl font-semibold text-slate-900">
-            Modellens prognose for folketingsvalget
-          </h2>
-          <p className="mt-4 text-base text-slate-600">
-            Tallene viser modellens forventede stemmeandele og mandater fra den seneste
-            beregning. Intervallerne går fra 10. til 90. percentil. Læs om modellen{" "}
-            <InlineLink href="/om/metoder">her</InlineLink>.
-          </p>
-        </section>
-
-        {!databaseConfigured ? (
-          <section className="rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-sm">
-            <p className="text-sm text-slate-500">
-              {formatMessage("modelLanding.databaseNotConfigured")}
-            </p>
-          </section>
+        </header>
+        {voteForecast.status === "ok" ? (
+          <ForecastRanges data={voteForecast.data} />
         ) : (
-          <div className="space-y-8">
-            <section className="rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-sm">
-              <ChartShell
-                title="Stemmeprognose"
-                description="Modellens gennemsnitlige stemmeandel for hvert parti."
-                variant="bare"
-              >
-                {voteForecast.status === "ok" ? (
-                  <VoteShareBarChart data={voteForecast.data} />
-                ) : (
-                  renderSectionState(voteForecast.status, "Vi har ingen stemmeprognose at vise endnu.")
-                )}
-              </ChartShell>
-            </section>
-
-            <section className="rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-sm">
-              <ChartShell
-                title="Mandatprognose"
-                description="Mandatfordelingen vist som en halvcirkel med ét punkt per mandat."
-                variant="bare"
-              >
-                {seatForecast.status === "ok" ? (
-                  <SeatHalfCircleDotPlot data={seatForecast.data} />
-                ) : (
-                  renderSectionState(seatForecast.status, "Vi har ingen mandatprognose at vise endnu.")
-                )}
-              </ChartShell>
-            </section>
-          </div>
+          renderSectionState(voteForecast.status, "Modellen har endnu ikke beregnet stemmeandele.")
         )}
-      </div>
-    </section>
+      </section>
+
+      <section className="page-section" aria-labelledby="seat-forecast-title">
+        <header className="section-head">
+          <h2 id="seat-forecast-title">Mandater</h2>
+          <p>Mandaterne i Danmark med ét punkt pr. mandat. Et flertal kræver 90 af de 175.</p>
+        </header>
+        {seatForecast.status === "ok" ? (
+          <SeatHalfCircleDotPlot data={seatForecast.data} />
+        ) : (
+          renderSectionState(seatForecast.status, "Modellen har endnu ikke beregnet mandater.")
+        )}
+      </section>
+    </>
   );
 }
