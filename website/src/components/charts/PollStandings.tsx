@@ -5,8 +5,9 @@ import { formatPoints, formatShare } from "@/lib/polls/format";
 type Entry = { party_code: string; value: number };
 
 /**
- * The weighted average as a ranked list. Each bar is the party's share now;
- * the thin vertical mark is its result at the 2022 election.
+ * The weighted average as a ranked list that shows movement: the dot is the
+ * party's share now, the vertical mark its 2022 result, and the line between
+ * them how far it has moved.
  */
 export function PollStandings({ data }: { data: Entry[] }) {
   const rows = data.filter((entry) => entry.value > 0).sort((a, b) => b.value - a.value);
@@ -17,9 +18,9 @@ export function PollStandings({ data }: { data: Entry[] }) {
   return (
     <figure className="standings">
       <div className="standings-key" aria-hidden="true">
-        <span><i className="standings-key-bar" />Gennemsnit nu</span>
+        <span><i className="ranges-key-dot" />Nu</span>
         <span><i className="standings-key-mark" />Valget 2022</span>
-        <span className="standings-key-change">Ændring</span>
+        <span className="standings-key-change">Point</span>
       </div>
       <table className="standings-table">
         <caption className="sr-only">
@@ -53,11 +54,21 @@ export function PollStandings({ data }: { data: Entry[] }) {
                 </th>
                 <td className="standings-value num">{formatShare(entry.value)}</td>
                 <td className="standings-bar">
-                  <span className="standings-track">
-                    <span className="standings-fill" style={{ width: `${(entry.value / scale) * 100}%`, background: color }} />
+                  <span className="standings-track moves-track">
                     {previous !== undefined && (
-                      <span className="standings-mark" style={{ left: `${(previous / scale) * 100}%` }} />
+                      <>
+                        <span
+                          className="moves-line"
+                          style={{
+                            left: `${(Math.min(previous, entry.value) / scale) * 100}%`,
+                            width: `${(Math.abs(entry.value - previous) / scale) * 100}%`,
+                            background: color,
+                          }}
+                        />
+                        <span className="standings-mark" style={{ left: `${(previous / scale) * 100}%` }} />
+                      </>
                     )}
+                    <span className="ranges-dot" style={{ left: `${(entry.value / scale) * 100}%`, background: color }} />
                   </span>
                   <span className="sr-only">{previous === undefined ? "Stillede ikke op i 2022" : formatShare(previous)}</span>
                 </td>

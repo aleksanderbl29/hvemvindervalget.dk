@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { BlocBar } from "@/components/charts/BlocBar";
+import { BlocRace } from "@/components/charts/BlocRace";
+import { BlocTrendChart } from "@/components/charts/BlocTrendChart";
 import { PollStandings } from "@/components/charts/PollStandings";
 import { PollHistorySection } from "@/components/sections/PollHistorySection";
 import { RecentPolls } from "@/components/sections/RecentPolls";
 import { RESULT_2022_BY_CODE } from "@/data/election-2022";
 import { PARTY_BY_CODE } from "@/data/parties";
-import { sumBlocs } from "@/lib/polls/blocs";
+import { sumBlocTrend, sumBlocs, type BlocTotal } from "@/lib/polls/blocs";
 import { runtimeConfig } from "@/lib/config";
 import type { PollHistory, WeightedPolls } from "@/lib/polls/data";
 import { formatPollDate, formatShare } from "@/lib/polls/format";
@@ -22,52 +23,48 @@ function listJoin(items: string[]) {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} og ${items.at(-1)}`;
 }
 
-function Story({ average }: { average: WeightedPolls }) {
-  const parties = average.data.filter((entry) => entry.value > 0);
-  const [leader, second] = parties;
-  const previous = RESULT_2022_BY_CODE[leader.party_code]?.share;
-  const blocs = sumBlocs(parties);
+function headline(blocs: BlocTotal[]) {
   const red = blocs.find((bloc) => bloc.id === "red");
   const blue = blocs.find((bloc) => bloc.id === "blue");
-  const [ahead, behind] = [red, blue].sort((a, b) => (b?.share ?? 0) - (a?.share ?? 0));
-
-  return (
-    <>
-      <h1 id="front-title">
-        {nameOf(leader.party_code)} står til {formatShare(leader.value)} i&nbsp;målingerne
-      </h1>
-      <p className="front-dek">
-        {previous !== undefined && (
-          <>
-            Det er {decimal(Math.abs(leader.value - previous))} procentpoint {leader.value < previous ? "under" : "over"} valget i 2022.{" "}
-          </>
-        )}
-        {second && <>{nameOf(second.party_code)} er næststørst med {formatShare(second.value)}. </>}
-        {ahead && behind && ahead.share > 0 && behind.share > 0 && (
-          <>
-            {ahead.name} samler {formatShare(ahead.share)} af stemmerne og {behind.name.toLowerCase()} {formatShare(behind.share)}.
-          </>
-        )}
-      </p>
-    </>
-  );
+  if (!red || !blue) return null;
+  const [ahead, behind] = red.share >= blue.share ? [red, blue] : [blue, red];
+  const lead = ahead.share - behind.share;
+  if (lead < 0.5) return "Rød og blå blok står næsten lige i målingerne";
+  return `${ahead.name} fører med ${decimal(lead)} procentpoint i målingerne`;
 }
 
 export function PollingOverview({ average, history }: PollingOverviewProps) {
-  const hasAverage = Boolean(average && average.data.some((entry) => entry.value > 0));
-  const blocs = hasAverage && average ? sumBlocs(average.data.filter((entry) => entry.value > 0)) : [];
+  const parties = average?.data.filter((entry) => entry.value > 0) ?? [];
+  const blocs = sumBlocs(parties);
+  const title = parties.length > 0 ? headline(blocs) : null;
+  const [leader] = parties;
+  const previous = leader ? RESULT_2022_BY_CODE[leader.party_code]?.share : undefined;
+  const middle = blocs.find((bloc) => bloc.id === "middle");
+  const blocTrend = history ? sumBlocTrend(history.trend) : null;
 
   return (
     <main className="page">
       <header className="front-head" aria-labelledby="front-title">
         <p className="dateline">
           <span>Folketingsvalg 2026</span>
+          <span>Gennemsnit af meningsmålingerne</span>
           {average?.updatedAt && (
             <span>Opdateret <time dateTime={average.updatedAt}>{formatPollDate(average.updatedAt)}</time></span>
           )}
         </p>
-        {hasAverage && average ? (
-          <Story average={average} />
+        {parties.length > 0 ? (
+          <>
+            <h1 id="front-title">{title ?? `${nameOf(leader.party_code)} står til ${formatShare(leader.value)} i målingerne`}</h1>
+            <BlocRace blocs={blocs} />
+            <p className="front-dek">
+              Tallene er stemmer, ikke mandater.
+              {middle && middle.share > 0 && <> Moderaterne står uden for blokkene med {formatShare(middle.share)}.</>}{" "}
+              Største parti er {nameOf(leader.party_code)} med {formatShare(leader.value)}
+              {previous !== undefined
+                ? `, ${decimal(Math.abs(leader.value - previous))} procentpoint ${leader.value < previous ? "under" : "over"} valget i 2022.`
+                : "."}
+            </p>
+          </>
         ) : (
           <>
             <h1 id="front-title">Meningsmålingerne kan ikke vises lige nu</h1>
@@ -76,40 +73,45 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
         )}
       </header>
 
-      {hasAverage && average && (
+      {parties.length > 0 && average && (
         <div className="front-grid">
           <section aria-labelledby="average-title">
             <header className="section-head">
-              <h2 id="average-title">Partierne i gennemsnittet</h2>
+              <h2 id="average-title">Partierne siden valget</h2>
               <p>
-                Stemmeandel i procent. Nyere målinger og målinger med flere deltagere vægter mest.{" "}
+                Hvert parti nu og ved valget i 2022. Gennemsnittet vægter nyere målinger og målinger med flere deltagere mest.{" "}
                 <Link className="text-link" href="/om/metoder">Sådan vægtes målingerne</Link>
               </p>
             </header>
-            <PollStandings data={average.data} />
+            <PollStandings data={parties} />
             {average.pollsters.length > 0 && (
               <p className="note">Målinger fra {listJoin(average.pollsters)}.</p>
             )}
           </section>
 
-          <aside className="front-aside" aria-label="Blokkene og prognosen">
-            <section aria-labelledby="blocs-title">
-              <header className="section-head">
-                <h2 id="blocs-title">Blokkene</h2>
-                <p>Partiernes samlede stemmeandel. Mandaterne fordeles først ved valget, og partier under spærregrænsen på 2 % får ingen.</p>
-              </header>
-              <BlocBar blocs={blocs} />
-            </section>
+          <aside className="front-aside" aria-label="Blokkene over tid og prognosen">
+            {blocTrend && (
+              <section aria-labelledby="blocs-title">
+                <header className="section-head">
+                  <h2 id="blocs-title">Blokkene over tid</h2>
+                  <p>
+                    Rød blok er {listJoin(blocs.find((bloc) => bloc.id === "red")?.parties ?? [])}. Blå blok er{" "}
+                    {listJoin(blocs.find((bloc) => bloc.id === "blue")?.parties ?? [])}. Et spring i en linje betyder, at et nyt parti er kommet med i målingerne.
+                  </p>
+                </header>
+                <BlocTrendChart trend={blocTrend} />
+              </section>
+            )}
 
             <section className="forecast-slot" aria-labelledby="forecast-title">
               <h2 id="forecast-title">Prognosen</h2>
               {runtimeConfig.waitingMode ? (
-                <p>Modellens bud på stemmer og mandater er ikke offentliggjort endnu. Når den er klar, står den her og på prognosesiden.</p>
+                <p>Stemmer er ikke mandater. Modellens bud på, hvordan de 175 mandater fordeles, er ikke offentliggjort endnu. Når den er klar, står den her.</p>
               ) : (
-                <p>Modellen omsætter målingerne til et bud på mandater og viser, hvor sikkert buddet er.</p>
+                <p>Modellen omsætter målingerne til et bud på de 175 mandater og viser, hvor sikkert buddet er.</p>
               )}
               <Link className="text-link" href={runtimeConfig.waitingMode ? "/om/metoder" : "/fv26"}>
-                {runtimeConfig.waitingMode ? "Læs om modellen" : "Se prognosen"}
+                {runtimeConfig.waitingMode ? "Læs om modellen" : "Se mandatprognosen"}
               </Link>
             </section>
           </aside>
@@ -117,7 +119,7 @@ export function PollingOverview({ average, history }: PollingOverviewProps) {
       )}
 
       <PollHistorySection history={history} />
-      <RecentPolls history={history} limit={6} order={average?.data.map((entry) => entry.party_code)} compact />
+      <RecentPolls history={history} limit={6} order={parties.map((entry) => entry.party_code)} compact />
     </main>
   );
 }

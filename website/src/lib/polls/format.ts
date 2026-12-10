@@ -1,5 +1,5 @@
 export function formatShare(value: number): string {
-  return `${value.toLocaleString("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+  return `${value.toLocaleString("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`;
 }
 
 /** A change in percentage points with an explicit sign, e.g. "+1,2" or "−8,4". */
