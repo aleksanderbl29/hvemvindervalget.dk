@@ -41,3 +41,27 @@ export function sumBlocs(entries: { party_code: string; value: number }[]): Bloc
   }
   return totals;
 }
+
+export type BlocTrend = {
+  dates: string[];
+  blocs: { id: string; name: string; color: string; values: (number | null)[] }[];
+};
+
+/** Bloc totals over time from the party trend lines. A member without a value on a date is left out of that sum. */
+export function sumBlocTrend(trend: { dates: string[]; series: { code: string; values: (number | null)[] }[] }): BlocTrend {
+  return {
+    dates: trend.dates,
+    blocs: BLOCS.map((bloc) => {
+      const members = trend.series.filter((series) => (bloc.parties as readonly string[]).includes(series.code));
+      return {
+        id: bloc.id,
+        name: bloc.name,
+        color: bloc.color,
+        values: trend.dates.map((_, index) => {
+          const present = members.filter((series) => series.values[index] !== null);
+          return present.length === 0 ? null : present.reduce((sum, series) => sum + (series.values[index] ?? 0), 0);
+        }),
+      };
+    }),
+  };
+}

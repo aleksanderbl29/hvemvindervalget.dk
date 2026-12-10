@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sumBlocs } from "./blocs";
+import { sumBlocTrend, sumBlocs } from "./blocs";
 import { computeTrend } from "./trend";
 
 const poll = (date: string, results: Record<string, number>) => ({ date, pollster: "Institut", results });
@@ -32,4 +32,21 @@ test("blocs sum their members and collect unlisted parties as others", () => {
   assert.deepEqual(blocs.map((bloc) => [bloc.id, bloc.share]), [
     ["red", 30], ["middle", 4], ["blue", 12], ["other", 1],
   ]);
+});
+
+test("bloc trend sums member lines per date", () => {
+  const trend = sumBlocTrend({
+    dates: ["2026-01-01", "2026-01-02"],
+    series: [
+      { code: "A", values: [20, 21] },
+      { code: "F", values: [10, null] },
+      { code: "V", values: [null, 12] },
+    ],
+  });
+  const red = trend.blocs.find((bloc) => bloc.id === "red")!;
+  const blue = trend.blocs.find((bloc) => bloc.id === "blue")!;
+  const middle = trend.blocs.find((bloc) => bloc.id === "middle")!;
+  assert.deepEqual(red.values, [30, 21]);
+  assert.deepEqual(blue.values, [null, 12]);
+  assert.deepEqual(middle.values, [null, null]);
 });
