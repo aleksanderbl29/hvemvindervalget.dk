@@ -69,13 +69,13 @@ export function SiteHeader() {
             >
               Om
             </summary>
-            <div className="absolute right-0 z-20 mt-2 w-44 overflow-hidden rounded-sm border border-slate-200 bg-white shadow-sm">
+            <div className="absolute right-0 z-20 mt-2 w-44 overflow-hidden border border-[var(--rule)] bg-[var(--paper)]">
               <div className="py-2">
                 {omLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="block px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
+                    className="block px-4 py-2 text-sm text-slate-700 transition hover:bg-[var(--track)]"
                     onClick={() => setIsOmOpen(false)}
                   >
                     {link.label}
@@ -88,7 +88,7 @@ export function SiteHeader() {
 
         {/* Mobile hamburger button */}
         <button
-          className="flex items-center justify-center rounded-sm p-3 text-slate-700 transition hover:bg-slate-100 md:hidden"
+          className="flex items-center justify-center p-3 text-slate-700 transition hover:bg-[var(--track)] md:hidden"
           aria-label={isMobileMenuOpen ? "Luk menu" : "Åbn menu"}
           aria-expanded={isMobileMenuOpen}
           onClick={() => setIsMobileMenuOpen((prev) => !prev)}
@@ -107,15 +107,15 @@ export function SiteHeader() {
 
       {/* Mobile menu */}
       {isMobileMenuOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 md:hidden">
+        <div className="border-t border-[var(--rule)] bg-[var(--paper)] px-2 pb-4 pt-2 md:hidden">
           <nav className="flex flex-col gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={pathname === link.href ? "page" : undefined}
-                className={`rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                  pathname === link.href ? defaultActiveClassName : "text-slate-700 hover:bg-slate-50"
+                className={`px-4 py-3 text-base font-medium transition ${
+                  pathname === link.href ? defaultActiveClassName : "text-slate-700 hover:bg-[var(--track)]"
                 }`}
                 onClick={() => setIsMobileMenuOpen(false)}
               >
@@ -123,15 +123,15 @@ export function SiteHeader() {
               </Link>
             ))}
 
-            <div className="my-1 border-t border-slate-100" />
+            <div className="my-1 border-t border-[var(--rule)]" />
             <p className="px-4 pb-1 pt-0.5 text-xs font-medium uppercase tracking-wider text-slate-400">Om</p>
 
             {omLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                  pathname === link.href ? defaultActiveClassName : "text-slate-700 hover:bg-slate-50"
+                className={`px-4 py-3 text-base font-medium transition ${
+                  pathname === link.href ? defaultActiveClassName : "text-slate-700 hover:bg-[var(--track)]"
                 }`}
                 onClick={() => setIsMobileMenuOpen(false)}
               >
