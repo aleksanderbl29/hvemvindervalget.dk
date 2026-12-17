@@ -47,7 +47,7 @@ export default function MetoderPage() {
 
           <p className="text-sm text-slate-500 pt-2">
             Den fulde implementering kan ses i{" "}
-            <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/polls.R#L97-L126">
+            <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/polls.R#L233-L254">
               polls.R
             </InlineLink>
             .
