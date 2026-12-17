@@ -18,9 +18,7 @@ get_parties <- function() {
   ) |>
     mutate(party_begin = dmy(party_begin))
 
-  parties <- aleksandeR::parties |>
+  aleksandeR::parties |>
     select(party_code, party_name, party_name_short, party_color) |>
     left_join(party_details, by = "party_code")
-
-  write_db_table("parties", parties)
 }

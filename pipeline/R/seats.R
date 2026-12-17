@@ -302,11 +302,12 @@ simulate_folketing_seats <- function(
       ) |>
       group_by(landsdel_nr, storkreds_nr) |>
       mutate(
-        constituency_seats = allocate_divisor_seats(
-          projected_votes,
-          first(n_seats),
-          divisor_fn = function(seats) seats + 1
-        )
+        # D'Hondt; a storkreds without votes awards no seats.
+        constituency_seats = if (sum(projected_votes) > 0) {
+          allocate_divisor_seats(projected_votes, first(n_seats), function(seats) seats + 1)
+        } else {
+          0L
+        }
       ) |>
       ungroup() |>
       select(landsdel_nr, storkreds_nr, party_code, party_id, constituency_seats)

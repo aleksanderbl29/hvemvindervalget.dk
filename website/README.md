@@ -34,7 +34,7 @@ nix develop -c pnpm --dir website dev        # http://localhost:3000
 | Variable | Description | Default |
 | -------- | ----------- | ------- |
 | `DATABASE_URL` | Neon/Postgres connection string (server only) | unset |
-| `NEXT_PUBLIC_WAITING_MODE` | Show the holding page instead of the model (`"false"` disables it) | `true` |
+| `NEXT_PUBLIC_WAITING_MODE` | Show the holding page instead of the model: `"true"` or unset enables it, any other value disables it | `true` |
 | `NEXT_PUBLIC_ANALYTICS_PROXY_PATH` | Path segment for the Vercel analytics proxy rewrites | `_backend` |
 
 Set these in `.env.local`. Only `NEXT_PUBLIC_*` variables are exposed to the browser.

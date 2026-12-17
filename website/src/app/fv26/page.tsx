@@ -10,7 +10,12 @@ export const metadata = {
 async function loadWeightedPolls() {
   return queryDb("fv26", async (sql) => {
     const [rows, pollsterRows, metaRows] = await Promise.all([
-      sql`SELECT party_code, voteshare FROM weighted_poll WHERE segment = 'all'`,
+      sql`
+        SELECT party_code, voteshare
+        FROM weighted_poll
+        WHERE segment = 'all'
+        ORDER BY l_r_scale ASC NULLS LAST
+      `,
       sql`SELECT name FROM pollsters ORDER BY name ASC`,
       sql`SELECT MAX(updated_at) AS updated_at FROM weighted_poll`,
     ]);

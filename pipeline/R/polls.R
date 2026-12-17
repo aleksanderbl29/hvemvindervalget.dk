@@ -70,8 +70,6 @@ bind_polls <- function(
       days_out
     )
 
-  write_db_table("polls", polls |> mutate(days_out = as.character(days_out)))
-
   polls
 }
 
@@ -219,21 +217,14 @@ diagnose_model_inputs <- function(
 }
 
 get_latest_poll <- function(polls) {
-  latest_poll <- polls |>
-    filter(poll_date == max(poll_date), segment == "all") |>
-    mutate(days_out = as.character(days_out))
-
-  message(glue(
-    "Writing latest_poll with {nrow(latest_poll)} rows and max poll_date={max(latest_poll$poll_date)}."
-  ))
-
-  write_db_table("latest_poll", latest_poll)
+  polls |>
+    filter(poll_date == max(poll_date), segment == "all")
 }
 
 # Weighted average per party: weights halve every `half_life` days and grow
 # with the square root of the sample size.
 weight_poll <- function(polls, parties, half_life) {
-  weighted_poll <- polls |>
+  polls |>
     filter(segment == "all") |>
     mutate(
       age_days = as.numeric(Sys.Date() - poll_date),
@@ -249,6 +240,4 @@ weight_poll <- function(polls, parties, half_life) {
     ) |>
     left_join(parties, by = "party_code") |>
     mutate(updated_at = now())
-
-  write_db_table("weighted_poll", weighted_poll)
 }

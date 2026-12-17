@@ -9,20 +9,12 @@ connect_to_db <- function() {
   )
 }
 
-# Overwrite table `name` with `value`. Failures are logged rather than thrown so
-# a database outage does not stop the rest of the pipeline. Returns `value`
-# invisibly so it can sit at the end of a pipe.
+# Overwrite table `name` with `value`. Errors propagate on purpose: publishing
+# happens in dedicated `*_db` targets, so a failed write fails (and is retried
+# by) that target only, while `error = "continue"` lets the rest run.
 write_db_table <- function(name, value) {
-  tryCatch(
-    {
-      con <- connect_to_db()
-      on.exit(DBI::dbDisconnect(con))
-      DBI::dbWriteTable(con, name = name, value = value, overwrite = TRUE)
-    },
-    error = function(e) {
-      message(glue("DB write failed for table `{name}`: {conditionMessage(e)}"))
-    }
-  )
-
-  invisible(value)
+  con <- connect_to_db()
+  on.exit(DBI::dbDisconnect(con))
+  DBI::dbWriteTable(con, name = name, value = value, overwrite = TRUE)
+  invisible(Sys.time())
 }

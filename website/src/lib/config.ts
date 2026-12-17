@@ -1,4 +1,4 @@
-// Waiting mode is on unless NEXT_PUBLIC_WAITING_MODE is explicitly "false".
+// Waiting mode is on when NEXT_PUBLIC_WAITING_MODE is "true" or unset; any other value turns it off.
 export const waitingMode = (process.env.NEXT_PUBLIC_WAITING_MODE ?? "true") === "true";
 
 // Current election configuration - update this when the current election changes

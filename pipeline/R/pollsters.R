@@ -1,5 +1,5 @@
 get_pollsters <- function(polls) {
-  pollsters <- polls |>
+  polls |>
     filter(segment == "all") |>
     group_by(pollster) |>
     summarise(
@@ -7,6 +7,4 @@ get_pollsters <- function(polls) {
       timerange = glue("{year(min(poll_date))} til {year(max(poll_date))}")
     ) |>
     rename(name = pollster)
-
-  write_db_table("pollsters", pollsters)
 }
