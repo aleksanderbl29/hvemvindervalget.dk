@@ -21,22 +21,25 @@ write_db_table <- function(name, value) {
 
 # Upsert `value` into existing table `name`, keyed by `by`: matching rows are
 # updated, new keys appended, and rows not in `value` (plus any extra columns)
-# are kept. Uses update + append rather than `rows_upsert()` so no unique
-# constraint on `by` is required.
+# are kept. `value` is staged in a temporary table first so the update and the
+# append run as plain SQL inside one transaction (all or nothing). Uses
+# update + append rather than `rows_upsert()` so no unique constraint on `by`
+# is required.
 upsert_db_table <- function(name, value, by) {
   con <- connect_to_db()
   on.exit(DBI::dbDisconnect(con))
-  table <- dplyr::tbl(con, name)
-  existing <- table |>
-    dplyr::distinct(dplyr::across(dplyr::all_of(by))) |>
-    dplyr::collect()
-  dplyr::rows_update(
-    table, value,
-    by = by, unmatched = "ignore", copy = TRUE, in_place = TRUE
+  staged <- dplyr::copy_to(
+    con, value,
+    name = paste0(name, "_staged"), overwrite = TRUE
   )
-  new_rows <- dplyr::anti_join(value, existing, by = by)
-  if (nrow(new_rows) > 0) {
-    DBI::dbAppendTable(con, name, new_rows)
-  }
+  DBI::dbWithTransaction(con, {
+    table <- dplyr::tbl(con, name)
+    new_rows <- dplyr::anti_join(staged, table, by = by)
+    dplyr::rows_update(
+      table, staged,
+      by = by, unmatched = "ignore", in_place = TRUE
+    )
+    dplyr::rows_append(table, new_rows, in_place = TRUE)
+  })
   invisible(Sys.time())
 }

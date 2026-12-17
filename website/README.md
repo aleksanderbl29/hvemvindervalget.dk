@@ -1,7 +1,7 @@
 ## hvemvindervalget.dk frontend
 
 Website for hvemvindervalget.dk, built with the Next.js App Router, TypeScript, Tailwind CSS, and PNPM.
-Pages read the model and poll tables that the R pipeline in [`../pipeline`](../pipeline) writes to Neon Postgres.
+Pages read tables from Neon Postgres. The R pipeline in [`../pipeline`](../pipeline) publishes the poll tables (`parties`, `polls`, `pollsters`, `latest_poll`, `weighted_poll`). The forecast tables read on `/` (`vote_forecast_summary`, `seat_summary`) are **not** published by the pipeline yet: they exist only as local targets, so on a fresh database the forecast sections show an error until those tables are loaded separately.
 
 ## Requirements
 
@@ -33,7 +33,7 @@ nix develop -c pnpm --dir website dev        # http://localhost:3000
 
 | Variable | Description | Default |
 | -------- | ----------- | ------- |
-| `DATABASE_URL` | Neon/Postgres connection string (server only) | unset |
+| `DATABASE_URL` | Neon/Postgres connection string (server only). Needed at **build time** too: `/fv26` and `/polls` are prerendered during `pnpm build`, so a build without it serves empty states until the next build, even if it is set at startup. | unset |
 | `NEXT_PUBLIC_WAITING_MODE` | Show the holding page instead of the model: `"true"` or unset enables it, any other value disables it | `true` |
 | `NEXT_PUBLIC_ANALYTICS_PROXY_PATH` | Path segment for the Vercel analytics proxy rewrites | `_backend` |
 
