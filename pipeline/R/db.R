@@ -19,18 +19,22 @@ write_db_table <- function(name, value) {
   invisible(Sys.time())
 }
 
-# Upsert `value` into existing table `name`, keyed by `by`: matching rows are
-# updated, new keys appended, and rows not in `value` (plus any extra columns)
-# are kept. `value` is staged in a temporary table first so the update and the
-# append run as plain SQL inside one transaction (all or nothing). Uses
-# update + append rather than `rows_upsert()` so no unique constraint on `by`
-# is required.
+# Upsert `value` into table `name`, keyed by `by`: matching rows are updated,
+# new keys appended, and rows not in `value` (plus any extra columns) are kept.
+# A missing table is created from `value`. Otherwise `value` is staged in a
+# temporary table so the update and the append run as plain SQL inside one
+# transaction (all or nothing). Uses update + append rather than
+# `rows_upsert()` so no unique constraint on `by` is required.
 # Needs a direct (non-pooled) DB_HOST: the temporary staging table must live on
 # the same server session as the transaction, which PgBouncer transaction
 # pooling (Neon "-pooler" hosts) does not guarantee.
 upsert_db_table <- function(name, value, by) {
   con <- connect_to_db()
   on.exit(DBI::dbDisconnect(con))
+  if (!DBI::dbExistsTable(con, name)) {
+    DBI::dbWriteTable(con, name = name, value = value)
+    return(invisible(Sys.time()))
+  }
   staged <- dplyr::copy_to(
     con, value,
     name = paste0(name, "_staged"), overwrite = TRUE
