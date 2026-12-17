@@ -357,7 +357,8 @@ simulate_folketing_seats <- function(
           summarise(compensatory_seats = sum(compensatory_seats), .groups = "drop"),
         by = "party_id"
       ) |>
-      mutate(across(c(total_seats, constituency_seats, compensatory_seats), \(x) coalesce(x, 0L)))
+      mutate(across(c(total_seats, constituency_seats, compensatory_seats), \(x) coalesce(x, 0L))) |>
+      relocate(.draw, .after = last_col())
   }
 
   vote_forecast_draws |>

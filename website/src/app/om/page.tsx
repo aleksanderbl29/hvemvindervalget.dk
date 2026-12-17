@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
-  title: "Om | Hvem vinder valget?",
+  title: "Om",
 };
 
 export default function AboutPage() {

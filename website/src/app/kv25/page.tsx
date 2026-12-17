@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata = {
-  title: "Kommunalvalg 2025 | Hvem vinder valget?",
+  title: "Kommunalvalg 2025",
 };
 
 export default function Kommunalvalg2025Page() {

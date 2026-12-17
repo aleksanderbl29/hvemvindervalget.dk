@@ -62,7 +62,7 @@ construct_correlation_matrix <- function(vote_covariance, regions_covariance) {
 
   if (length(common_ids) == 0) {
     message("No shared ids between covariance matrices; falling back to vote covariance only.")
-    regions_covariance <- matrix(0, nrow(vote_covariance), ncol(vote_covariance))
+    regions_covariance <- matrix(0, nrow(vote_covariance), ncol(vote_covariance), dimnames = dimnames(vote_covariance))
   } else {
     vote_covariance <- vote_covariance[common_ids, common_ids, drop = FALSE]
     regions_covariance <- regions_covariance[common_ids, common_ids, drop = FALSE]

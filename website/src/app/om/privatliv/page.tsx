@@ -4,7 +4,7 @@ import { OmBreadcrumb } from "@/components/ui/OmBreadcrumb";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
-  title: "Privatliv | Hvem vinder valget?",
+  title: "Privatliv",
   description:
     "Læs om, hvordan hvemvindervalget.dk indsamler og behandler data om besøgende.",
 };

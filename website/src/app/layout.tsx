@@ -18,7 +18,7 @@ const DESCRIPTION = `Valgprognoser for ${currentElection.name.toLowerCase()}. Ko
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: TITLE,
+  title: { default: TITLE, template: `%s | ${SITE_NAME}` },
   description: DESCRIPTION,
   authors: [{ name: "Aleksander Bang-Larsen" }],
   openGraph: {

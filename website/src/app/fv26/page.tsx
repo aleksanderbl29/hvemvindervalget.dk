@@ -4,7 +4,7 @@ import { WeightedPollsBarChart, type WeightedPollEntry } from "@/components/char
 import { queryDb, toNumber } from "@/lib/db";
 
 export const metadata = {
-  title: "Folketingsvalget 2026 | Hvem vinder valget?",
+  title: "Folketingsvalget 2026",
 };
 
 async function loadWeightedPolls() {

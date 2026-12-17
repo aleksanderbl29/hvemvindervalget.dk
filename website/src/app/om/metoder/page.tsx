@@ -6,7 +6,7 @@ import { InlineMath, BlockMath } from "react-katex";
 import "katex/dist/katex.min.css";
 
 export const metadata: Metadata = {
-  title: "Metoder | hvemvindervalget.dk",
+  title: "Metoder",
   description: "Læs om, hvordan hvemvindervalget.dk beregner valgprognoserne.",
 };
 
