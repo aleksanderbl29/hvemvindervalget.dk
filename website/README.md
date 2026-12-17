@@ -33,7 +33,7 @@ nix develop -c pnpm --dir website dev        # http://localhost:3000
 
 | Variable | Description | Default |
 | -------- | ----------- | ------- |
-| `DATABASE_URL` | Neon/Postgres connection string (server only). Needed at **build time** too: `/fv26` and `/polls` are prerendered during `pnpm build`, so a build without it serves empty states until the next build, even if it is set at startup. | unset |
+| `DATABASE_URL` | Neon/Postgres connection string (server only). Needed at **build time** too: `/`, `/fv26` and `/polls` are prerendered during `pnpm build`, so a build without it serves empty states until the next build, even if it is set at startup. | unset |
 | `NEXT_PUBLIC_WAITING_MODE` | Show the holding page instead of the model: `"true"` or unset enables it, any other value disables it | `true` |
 | `NEXT_PUBLIC_ANALYTICS_PROXY_PATH` | Path segment for the Vercel analytics proxy rewrites | `_backend` |
 

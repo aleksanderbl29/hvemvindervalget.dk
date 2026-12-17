@@ -25,6 +25,9 @@ write_db_table <- function(name, value) {
 # append run as plain SQL inside one transaction (all or nothing). Uses
 # update + append rather than `rows_upsert()` so no unique constraint on `by`
 # is required.
+# Needs a direct (non-pooled) DB_HOST: the temporary staging table must live on
+# the same server session as the transaction, which PgBouncer transaction
+# pooling (Neon "-pooler" hosts) does not guarantee.
 upsert_db_table <- function(name, value, by) {
   con <- connect_to_db()
   on.exit(DBI::dbDisconnect(con))
