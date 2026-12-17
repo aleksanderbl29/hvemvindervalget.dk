@@ -193,80 +193,51 @@ run_model <- function(
   check_cmdstan_fit_success(fit)
 }
 
-extract_vote_forecast_draws <- function(model, forecast_parties) {
+# Posterior draws of a matrix/vector Stan variable in long format, with the
+# index text (e.g. "3" or "2,5") in an `index` column.
+long_stan_draws <- function(model, variable, value_name) {
   check_cmdstan_fit_success(model)
 
-  vote_draws <- model$draws(variables = "election_day_vote") |>
+  model$draws(variables = variable) |>
     posterior::as_draws_df() |>
     as_tibble() |>
-    select(.chain, .iteration, .draw, starts_with("election_day_vote[")) |>
     pivot_longer(
-      cols = starts_with("election_day_vote["),
-      names_to = "party_id",
-      values_to = "vote_share"
+      cols = starts_with(paste0(variable, "[")),
+      names_to = "index",
+      names_pattern = "\\[(.*)\\]",
+      values_to = value_name
     ) |>
-    mutate(
-      party_id = str_extract(party_id, "\\d+") |> as.integer()
-    ) |>
-    left_join(
-      forecast_parties |>
-        select(party_id, party_code, party_name, party_name_short),
-      by = "party_id"
-    ) |>
-    arrange(.draw, party_id)
+    select(.chain, .iteration, .draw, index, all_of(value_name))
+}
 
-  vote_draws
+extract_vote_forecast_draws <- function(model, forecast_parties) {
+  long_stan_draws(model, "election_day_vote", "vote_share") |>
+    mutate(party_id = as.integer(index), .keep = "unused", .before = vote_share) |>
+    left_join(party_labels(forecast_parties), by = "party_id") |>
+    arrange(.draw, party_id)
 }
 
 summarise_vote_forecast_draws <- function(vote_forecast_draws) {
   vote_forecast_draws |>
-    group_by(party_code, party_name, party_name_short) |>
-    summarise(
-      mean_vote_share = mean(vote_share),
-      p10 = quantile(vote_share, 0.1),
-      median_vote_share = quantile(vote_share, 0.5),
-      p90 = quantile(vote_share, 0.9),
-      .groups = "drop"
-    ) |>
+    summarise_draws(vote_share, "vote_share", c("party_code", "party_name", "party_name_short")) |>
     arrange(desc(mean_vote_share))
 }
 
 extract_house_effect_draws <- function(model, forecast_parties, pollster_lookup) {
-  check_cmdstan_fit_success(model)
-
-  model$draws(variables = "pollster_bias_vote") |>
-    posterior::as_draws_df() |>
-    as_tibble() |>
-    select(.chain, .iteration, .draw, starts_with("pollster_bias_vote[")) |>
-    pivot_longer(
-      cols = starts_with("pollster_bias_vote["),
-      names_to = "coord",
-      values_to = "bias_vote_share"
-    ) |>
-    extract(
-      coord,
-      into = c("pollster_id", "party_id"),
-      regex = "pollster_bias_vote\\[(\\d+),(\\d+)\\]",
-      convert = TRUE
-    ) |>
+  long_stan_draws(model, "pollster_bias_vote", "bias_vote_share") |>
+    separate_wider_delim(index, ",", names = c("pollster_id", "party_id")) |>
+    mutate(across(c(pollster_id, party_id), as.integer)) |>
     left_join(pollster_lookup, by = "pollster_id") |>
-    left_join(
-      forecast_parties |>
-        select(party_id, party_code, party_name, party_name_short),
-      by = "party_id"
-    ) |>
+    left_join(party_labels(forecast_parties), by = "party_id") |>
     arrange(.draw, pollster_id, party_id)
 }
 
 summarise_house_effect_draws <- function(house_effect_draws) {
   house_effect_draws |>
-    group_by(pollster, party_code, party_name, party_name_short) |>
-    summarise(
-      mean_bias = mean(bias_vote_share),
-      p10 = quantile(bias_vote_share, 0.1),
-      median_bias = quantile(bias_vote_share, 0.5),
-      p90 = quantile(bias_vote_share, 0.9),
-      .groups = "drop"
+    summarise_draws(
+      bias_vote_share,
+      "bias",
+      c("pollster", "party_code", "party_name", "party_name_short")
     ) |>
     arrange(pollster, desc(abs(mean_bias)))
 }

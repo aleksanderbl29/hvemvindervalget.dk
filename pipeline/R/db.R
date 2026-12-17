@@ -9,22 +9,20 @@ connect_to_db <- function() {
   )
 }
 
-safe_db_write_table <- function(con, name, value, overwrite = TRUE) {
+# Overwrite table `name` with `value`. Failures are logged rather than thrown so
+# a database outage does not stop the rest of the pipeline. Returns `value`
+# invisibly so it can sit at the end of a pipe.
+write_db_table <- function(name, value) {
   tryCatch(
     {
-      DBI::dbWriteTable(
-        con,
-        name = name,
-        value = value,
-        overwrite = overwrite
-      )
-      TRUE
+      con <- connect_to_db()
+      on.exit(DBI::dbDisconnect(con))
+      DBI::dbWriteTable(con, name = name, value = value, overwrite = TRUE)
     },
     error = function(e) {
-      message(glue(
-        "DB write failed for table `{name}`: {conditionMessage(e)}"
-      ))
-      FALSE
+      message(glue("DB write failed for table `{name}`: {conditionMessage(e)}"))
     }
   )
+
+  invisible(value)
 }

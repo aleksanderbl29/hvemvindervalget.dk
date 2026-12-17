@@ -16,3 +16,7 @@ prior
 # Environment variables
 .env
 env.R
+
+# Compiled Stan models
+stan/*
+!stan/*.stan

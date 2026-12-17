@@ -72,8 +72,3 @@ calc_house_effects <- function(
     party_summary = party_summary
   )
 }
-
-# tar_read(house_effects) |>
-#   group_by(kommune) |>
-#   ggplot(aes(valgsted_delta, pollster, color = party_code)) +
-#   geom_jitter()

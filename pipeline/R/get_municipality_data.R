@@ -1,3 +1,4 @@
+# Aggregate areas in DST tables that are not municipalities.
 dst_areas_filter <- c(
   "084 Region Hovedstaden",
   "085 Region Sjælland",
@@ -9,48 +10,28 @@ dst_areas_filter <- c(
 )
 
 get_mcp_geo <- function(date) {
-  df <- geodk::municipalities() |>
-    select(-region_code)
-
-  if (n_distinct(df$region_name) == 5) {
-    df |>
-      mutate(
-        region_name = case_when(
-          region_name == "Region Hovedstaden" ~ "Region Østdanmark",
-          region_name == "Region Sjælland" ~ "Region Østdanmark",
-          .default = region_name
-        )
+  # Region Hovedstaden and Region Sjælland merge into Region Østdanmark.
+  geodk::municipalities() |>
+    select(-region_code) |>
+    mutate(
+      region_name = if_else(
+        region_name %in% c("Region Hovedstaden", "Region Sjælland"),
+        "Region Østdanmark",
+        region_name
       )
-  } else if (n_distinct(df$region_name) == 4) {
-    df
-  }
+    )
 }
 
 get_mcp_info <- function(mcp_geo) {
   mcp_geo |>
     st_tibble() |>
-    mutate(kommune_id = substr(code, 2, 4)) |>
-    mutate(across(ends_with("_id"), as.numeric)) |>
+    mutate(kommune_id = as.numeric(substr(code, 2, 4))) |>
     select(kommune_id, kommune = name, region = region_name)
-}
-
-get_mcp_pop <- function(date) {
-  # bulk_get_dst_table("FOLK1AM") |>
-  bulk_get_dst_table("FOLK1D") |>
-    janitor::clean_names() |>
-    filter(!omrade %in% dst_areas_filter) |>
-    mutate(year = year(tid)) |>
-    group_by(omrade, kon, alder, year) |>
-    summarise(value = mean(value, na.rm = TRUE)) |>
-    ungroup() |>
-    select(omrade, kon, alder, year, value)
 }
 
 get_mcp_accounts <- function(date) {
   # REGK11: Kommunernes regnskaber på hovedkonti - efter område, hovedkonto,
-  # dranst, art og prisenhed
-
-  # Filtered for løbende priser pr. indbygger (kr.)
+  # dranst, art og prisenhed. Filtered to løbende priser pr. indbygger (kr.).
   bulk_get_dst_table("REGK11") |>
     janitor::clean_names() |>
     filter(
@@ -64,4 +45,8 @@ get_mcp_accounts <- function(date) {
 get_mcp_daycare_pricing <- function(date) {
   # RES88: Årstakster i børnepasning efter område og foranstaltningsart
   dst_get_all_data("RES88")
+}
+
+get_turnout_pct <- function(date) {
+  dst_get_all_data("KVPCT")
 }

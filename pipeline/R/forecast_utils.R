@@ -1,33 +1,21 @@
-get_reference_party_code <- function(parties) {
-  if ("A" %in% parties$party_code) {
-    return("A")
-  }
-
-  parties |>
-    slice_head(n = 1) |>
-    pull(party_code)
-}
-
+# Parties active on election day, with A moved last so it becomes the
+# reference category of the additive log-ratio (ALR) transform.
 get_forecast_parties <- function(parties, election_day) {
   active_parties <- parties |>
     filter(party_begin <= election_day) |>
     arrange(party_code)
 
-  ref_party <- get_reference_party_code(active_parties)
+  ref_party <- if ("A" %in% active_parties$party_code) "A" else active_parties$party_code[1]
 
-  bind_rows(
-    active_parties |> filter(party_code != ref_party),
-    active_parties |> filter(party_code == ref_party)
-  ) |>
-    mutate(
-      party_id = row_number(),
-      stan_name = case_when(
-        party_code == "Æ" ~ "ae",
-        party_code == "Ø" ~ "oe",
-        party_code == "Å" ~ "aa",
-        .default = str_to_lower(party_code)
-      )
-    )
+  active_parties |>
+    arrange(party_code == ref_party) |>
+    mutate(party_id = row_number())
+}
+
+# Party label columns joined onto model draws.
+party_labels <- function(forecast_parties) {
+  forecast_parties |>
+    select(party_id, party_code, party_name, party_name_short)
 }
 
 normalize_simplex <- function(x, eps = 1e-6) {
@@ -45,37 +33,17 @@ inv_alr_transform <- function(z) {
   exp_z / sum(exp_z)
 }
 
-safe_party_share <- function(value, n_parties) {
-  pmax(value, 5e-4)
-}
-
-allocate_by_largest_remainder <- function(votes, n_seats) {
-  quota <- sum(votes) / n_seats
-
-  if (quota <= 0) {
-    return(rep(0L, length(votes)))
-  }
-
-  raw <- votes / quota
-  seats <- floor(raw)
-
-  remaining <- n_seats - sum(seats)
-
-  if (remaining > 0) {
-    remainders <- raw - seats
-    order_idx <- order(remainders, decreasing = TRUE)
-    seats[order_idx[seq_len(remaining)]] <- seats[order_idx[seq_len(remaining)]] + 1
-  }
-
-  seats
-}
-
-summarise_draw_quantiles <- function(x, probs = c(0.1, 0.5, 0.9)) {
-  qs <- quantile(x, probs = probs, na.rm = TRUE)
-
-  tibble(
-    p10 = unname(qs[[1]]),
-    median = unname(qs[[2]]),
-    p90 = unname(qs[[3]])
-  )
+# Mean, 10th, 50th and 90th percentile of `value` per group. Extra summaries
+# can be passed through `...`.
+summarise_draws <- function(draws, value, name, by, ...) {
+  draws |>
+    group_by(across(all_of(by))) |>
+    summarise(
+      "mean_{name}" := mean({{ value }}),
+      p10 = quantile({{ value }}, 0.1),
+      "median_{name}" := quantile({{ value }}, 0.5),
+      p90 = quantile({{ value }}, 0.9),
+      ...,
+      .groups = "drop"
+    )
 }

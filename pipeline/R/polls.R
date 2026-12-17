@@ -1,10 +1,10 @@
-assign_poll_election <- function(polls, election_dates, election_day) {
-  forecast_election <- tibble(
-    election_id = 999L,
-    election_date = election_day,
-    election = paste0("FV", year(election_day))
-  )
+# Columns that identify a single poll (one row per party within it).
+poll_key_cols <- c(
+  "poll_date", "pollster", "segment", "n",
+  "election_id", "election_date", "election", "days_out"
+)
 
+assign_poll_election <- function(polls, election_dates, election_day) {
   elections <- election_dates |>
     filter(valg_id != 999) |>
     transmute(
@@ -13,13 +13,17 @@ assign_poll_election <- function(polls, election_dates, election_day) {
       election = valg
     ) |>
     arrange(election_date) |>
-    bind_rows(forecast_election)
+    add_row(
+      election_id = 999L,
+      election_date = election_day,
+      election = paste0("FV", year(election_day))
+    )
 
+  # Each poll belongs to the first election on or after its date.
   next_idx <- findInterval(
     as.numeric(polls$poll_date),
     as.numeric(elections$election_date)
   ) + 1L
-
   next_idx <- pmin(next_idx, nrow(elections))
 
   polls |>
@@ -46,12 +50,8 @@ bind_polls <- function(
       n = as.numeric(n)
     ) |>
     select(-party_name) |>
-    left_join(parties, by = "party_code") |>
-    filter(
-      party_code %in% parties$party_code,
-      poll_date >= party_begin,
-      poll_date <= election_day
-    ) |>
+    inner_join(parties, by = "party_code") |>
+    filter(poll_date >= party_begin, poll_date <= election_day) |>
     assign_poll_election(election_dates, election_day) |>
     arrange(desc(poll_date), pollster, segment, party_code) |>
     select(
@@ -70,53 +70,21 @@ bind_polls <- function(
       days_out
     )
 
-  upload_polls(polls)
+  write_db_table("polls", polls |> mutate(days_out = as.character(days_out)))
 
   polls
 }
 
+# One row per poll x forecast party, with parties missing from a poll set to 0.
 complete_poll_party_grid <- function(polls, forecast_parties) {
-  poll_index <- polls |>
-    distinct(
-      poll_date,
-      pollster,
-      segment,
-      n,
-      election_id,
-      election_date,
-      election,
-      days_out
-    ) |>
+  polls |>
+    distinct(across(all_of(poll_key_cols))) |>
     arrange(poll_date, pollster, segment) |>
-    mutate(poll_id = row_number())
-
-  poll_index |>
+    mutate(poll_id = row_number()) |>
     crossing(forecast_parties |> select(party_code)) |>
     left_join(
-      polls |>
-        select(
-          poll_date,
-          pollster,
-          segment,
-          n,
-          election_id,
-          election_date,
-          election,
-          days_out,
-          party_code,
-          value
-        ),
-      by = c(
-        "poll_date",
-        "pollster",
-        "segment",
-        "n",
-        "election_id",
-        "election_date",
-        "election",
-        "days_out",
-        "party_code"
-      )
+      polls |> select(all_of(poll_key_cols), party_code, value),
+      by = c(poll_key_cols, "party_code")
     ) |>
     mutate(value = coalesce(value, 0))
 }
@@ -143,29 +111,15 @@ prepare_model_inputs <- function(
   }
 
   completed_polls <- complete_poll_party_grid(filtered_polls, forecast_parties) |>
-    left_join(
-      forecast_parties |>
-        select(party_code, party_id, stan_name),
-      by = "party_code"
-    ) |>
+    left_join(forecast_parties |> select(party_code, party_id), by = "party_code") |>
     group_by(poll_id) |>
-    mutate(
-      share = value / 100,
-      share = safe_party_share(share, n()),
-      share = normalize_simplex(share),
-      share_sum = sum(share)
-    ) |>
+    # Floor tiny shares so the log-ratio transform stays finite.
+    mutate(share = normalize_simplex(pmax(value / 100, 5e-4))) |>
     ungroup()
 
-  first_poll_date <- min(completed_polls$poll_date)
+  first_poll_date <- min(min(completed_polls$poll_date), election_day - days(1))
 
-  if (first_poll_date >= election_day) {
-    first_poll_date <- election_day - days(1)
-  }
-
-  day_lookup <- tibble(
-    poll_date = seq(first_poll_date, election_day, by = "day")
-  ) |>
+  day_lookup <- tibble(poll_date = seq(first_poll_date, election_day, by = "day")) |>
     mutate(day_id = row_number())
 
   pollster_lookup <- completed_polls |>
@@ -173,34 +127,18 @@ prepare_model_inputs <- function(
     arrange(pollster) |>
     mutate(pollster_id = row_number())
 
-  poll_matrix <- completed_polls |>
-    select(poll_id, party_id, share) |>
-    pivot_wider(
-      names_from = party_id,
-      values_from = share,
-      values_fill = 0
-    ) |>
-    arrange(poll_id)
-
   poll_metadata <- completed_polls |>
-    distinct(
-      poll_id,
-      poll_date,
-      pollster,
-      n,
-      election_date,
-      election,
-      days_out
-    ) |>
+    distinct(poll_id, poll_date, pollster, n, election_date, election, days_out) |>
     left_join(day_lookup, by = "poll_date") |>
     left_join(pollster_lookup, by = "pollster") |>
     arrange(poll_id)
 
-  y_matrix <- poll_matrix |>
+  y_matrix <- completed_polls |>
+    select(poll_id, party_id, share) |>
+    pivot_wider(names_from = party_id, values_from = share, values_fill = 0) |>
+    arrange(poll_id) |>
     select(-poll_id) |>
     as.matrix()
-
-  z_matrix <- t(apply(y_matrix, 1, alr_transform))
 
   list(
     forecast_parties = forecast_parties,
@@ -209,13 +147,13 @@ prepare_model_inputs <- function(
     day_lookup = day_lookup,
     pollster_lookup = pollster_lookup,
     y = y_matrix,
-    z = z_matrix
+    z = t(apply(y_matrix, 1, alr_transform))
   )
 }
 
 diagnose_model_inputs <- function(
   polls,
-  forecast_parties,
+  model_inputs,
   election_day,
   lookback_days = 365,
   segment_filter = "all"
@@ -231,23 +169,13 @@ diagnose_model_inputs <- function(
 
   segment_drops <- current_cycle |>
     count(segment, name = "n_rows") |>
-    mutate(
-      kept_for_model = segment == segment_filter
-    )
+    mutate(kept_for_model = segment == segment_filter)
 
-  diagnostics <- prepare_model_inputs(
-    polls = polls,
-    forecast_parties = forecast_parties,
-    election_day = election_day,
-    lookback_days = lookback_days,
-    segment_filter = segment_filter
-  )
-
-  coverage_by_pollster <- diagnostics$poll_metadata |>
+  coverage_by_pollster <- model_inputs$poll_metadata |>
     count(pollster, name = "n_polls") |>
     arrange(desc(n_polls), pollster)
 
-  coverage_by_party <- diagnostics$completed_polls |>
+  coverage_by_party <- model_inputs$completed_polls |>
     group_by(party_code) |>
     summarise(
       n_observations = sum(value > 0, na.rm = TRUE),
@@ -259,20 +187,20 @@ diagnose_model_inputs <- function(
   dropped_summary <- tibble(
     total_cycle_rows = nrow(current_cycle),
     recent_cycle_rows = nrow(recent_cycle),
-    usable_poll_rows = nrow(diagnostics$completed_polls),
-    usable_polls = nrow(diagnostics$poll_metadata),
+    usable_poll_rows = nrow(model_inputs$completed_polls),
+    usable_polls = nrow(model_inputs$poll_metadata),
     dropped_non_all_segments = sum(current_cycle$segment != segment_filter, na.rm = TRUE),
     dropped_missing_n = sum(is.na(recent_cycle$n) | recent_cycle$n <= 0, na.rm = TRUE)
   )
 
-  simplex_check <- diagnostics$completed_polls |>
+  simplex_check <- model_inputs$completed_polls |>
     group_by(poll_id) |>
     summarise(simplex_sum = sum(share), .groups = "drop")
 
   message(glue(
-    "Prepared {nrow(diagnostics$poll_metadata)} polls across ",
-    "{nrow(diagnostics$pollster_lookup)} pollsters and ",
-    "{nrow(diagnostics$forecast_parties)} parties."
+    "Prepared {nrow(model_inputs$poll_metadata)} polls across ",
+    "{nrow(model_inputs$pollster_lookup)} pollsters and ",
+    "{nrow(model_inputs$forecast_parties)} parties."
   ))
   message(glue(
     "Dropped {dropped_summary$dropped_non_all_segments} non-`{segment_filter}` rows ",
@@ -288,38 +216,7 @@ diagnose_model_inputs <- function(
   )
 }
 
-wide_polls <- function(polls) {
-  polls |>
-    distinct() |>
-    filter(
-      party_code %in%
-        c("A", "B", "C", "F", "I", "M", "O", "V", "Æ", "Ø", "Å", "H"),
-    ) |>
-    select(-party_name) |>
-    pivot_wider(
-      names_from = c("party_code"),
-      values_from = "value",
-      values_fn = mean
-    )
-}
-
-upload_polls <- function(polls) {
-  con <- connect_to_db()
-
-  safe_db_write_table(
-    con = con,
-    name = "polls",
-    value = polls |>
-      mutate(days_out = as.character(days_out)),
-    overwrite = TRUE
-  )
-
-  dbDisconnect(con)
-}
-
 get_latest_poll <- function(polls) {
-  con <- connect_to_db()
-
   latest_poll <- polls |>
     filter(poll_date == max(poll_date), segment == "all") |>
     mutate(days_out = as.character(days_out))
@@ -328,22 +225,14 @@ get_latest_poll <- function(polls) {
     "Writing latest_poll with {nrow(latest_poll)} rows and max poll_date={max(latest_poll$poll_date)}."
   ))
 
-  safe_db_write_table(
-    con = con,
-    name = "latest_poll",
-    value = latest_poll,
-    overwrite = TRUE
-  )
-
-  dbDisconnect(con)
-
-  latest_poll
+  write_db_table("latest_poll", latest_poll)
 }
 
+# Weighted average per party: weights halve every `half_life` days and grow
+# with the square root of the sample size.
 weight_poll <- function(polls, parties, half_life) {
-  con <- connect_to_db()
-
   weighted_poll <- polls |>
+    filter(segment == "all") |>
     mutate(
       age_days = as.numeric(Sys.Date() - poll_date),
       w_time = 0.5^(age_days / half_life),
@@ -352,49 +241,12 @@ weight_poll <- function(polls, parties, half_life) {
     ) |>
     group_by(party_code, segment) |>
     summarise(
-      voteshare = weighted_mean(value, weight),
+      voteshare = weighted.mean(value, weight),
       n_polls = n(),
       .groups = "drop"
     ) |>
-    filter(segment == "all") |>
     left_join(parties, by = "party_code") |>
     mutate(updated_at = now())
 
-  safe_db_write_table(
-    con = con,
-    name = "weighted_poll",
-    value = weighted_poll,
-    overwrite = TRUE
-  )
-
-  dbDisconnect(con)
-
-  weighted_poll
+  write_db_table("weighted_poll", weighted_poll)
 }
-
-weighted_mean <- function(x, w) sum(x * w) / sum(w)
-
-# A
-# Å
-# Æ
-# B
-# C
-# F
-# H
-# I
-# M
-# O
-# Ø
-# V
-# D
-# K
-# Q
-# G
-# E
-# P
-# Z
-# U
-# Y
-# R
-# S
-# L

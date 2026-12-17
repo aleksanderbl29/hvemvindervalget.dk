@@ -1,4 +1,4 @@
-options(renv.config.pak.enabled = FALSE) # Use pak for installing packages when using renv
+options(renv.config.pak.enabled = FALSE) # Install packages without pak when using renv
 if (requireNamespace("rprofile", quietly = TRUE)) {
   rprofile::load()
 }
@@ -8,15 +8,12 @@ if (interactive()) {
   source("~/.Rprofile")
 }
 
-options(renv.config.pak.enabled = FALSE) # Use pak for installing packages when using renv
-
 if (file.exists("env.R")) {
   source("env.R")
 }
 
 library(targets)
 library(tarchetypes)
-# library(plumber2)
 library(plumber)
 
 tar_view <- function(target) {
