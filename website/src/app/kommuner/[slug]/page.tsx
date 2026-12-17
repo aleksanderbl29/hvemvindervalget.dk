@@ -1,22 +1,17 @@
+import { PageHeader } from "@/components/ui/PageHeader";
+
 type MunicipalityPageProps = {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 };
 
-export default function MunicipalityPage({ params }: MunicipalityPageProps) {
-  if (process.env.NODE_ENV === "development") {
-    console.info("[route] /kommuner/[slug] (placeholder)", { slug: params.slug });
-  }
+export default async function MunicipalityPage({ params }: MunicipalityPageProps) {
+  const { slug } = await params;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Kommune</p>
-      <h1 className="mt-2 text-2xl font-semibold text-slate-900">
-        {params.slug}
-      </h1>
-      <p className="mt-2 text-sm text-slate-600">
+    <main className="mx-auto max-w-3xl px-6 py-14">
+      <PageHeader eyebrow="Kommune" title={slug}>
         Kommer snart. Kommunevisningerne er midlertidigt slået fra.
-      </p>
+      </PageHeader>
     </main>
   );
 }
-

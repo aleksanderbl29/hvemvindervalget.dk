@@ -1,14 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { PlotlyFigureProps } from "./PlotlyFigure";
 
-// Dynamically import PlotlyFigure with SSR disabled since Plotly uses browser-only APIs
-const PlotlyFigure = dynamic(
-  () => import("./PlotlyFigure").then((mod) => ({ default: mod.PlotlyFigure })),
-  { ssr: false }
+// Plotly uses browser-only APIs, so the figure is loaded on the client only.
+export const PlotlyFigureClient = dynamic(
+  () => import("./PlotlyFigure").then((mod) => mod.PlotlyFigure),
+  { ssr: false },
 );
-
-export function PlotlyFigureClient(props: PlotlyFigureProps) {
-  return <PlotlyFigure {...props} />;
-}

@@ -10,22 +10,11 @@ export function WaitingPage() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const selected = selectRandomLeader();
     // Random selection must happen on the client to avoid hydration mismatches.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLeader(selected);
-    console.log(
-      "[waiting-page] Showing holding screen for",
-      `${selected.partyName} (${selected.partyLetter})`,
-      "led by",
-      selected.leaderName,
-      "- share:",
-      `${selected.percentage.toFixed(1)}%`,
-    );
+    setLeader(selectRandomLeader());
     // Trigger entrance animation
-    const timer = setTimeout(() => {
-      setIsVisible(true);
-    }, 50);
+    const timer = setTimeout(() => setIsVisible(true), 50);
     return () => clearTimeout(timer);
   }, []);
 
@@ -160,24 +149,10 @@ export function WaitingPage() {
           gap: 0.5rem;
         }
 
-        .waiting-hero-tagline {
-          text-transform: uppercase;
-          letter-spacing: 0.3em;
-          font-size: 0.75rem;
-          color: rgba(255, 255, 255, 0.35);
-        }
-
         .waiting-hero-title {
           font-size: clamp(2.5rem, 8vw, 3.8rem);
           font-weight: 700;
           color: #f8fafc;
-          margin: 0;
-        }
-
-        .waiting-hero-subtitle {
-          font-size: 1rem;
-          line-height: 1.6;
-          color: rgba(255, 255, 255, 0.65);
           margin: 0;
         }
 
@@ -309,10 +284,6 @@ export function WaitingPage() {
 
           .waiting-hero-title {
             font-size: clamp(1.8rem, 9vw, 2.5rem);
-          }
-
-          .waiting-hero-subtitle {
-            font-size: 0.95rem;
           }
 
           .waiting-image-container {

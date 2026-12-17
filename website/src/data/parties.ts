@@ -148,3 +148,17 @@ export const PARTY_BY_CODE: Record<string, Party> = Object.fromEntries(
 export function partyColor(code: string): string {
   return PARTY_BY_CODE[code]?.color ?? "#94a3b8";
 }
+
+/** Short display name for a party code, falling back to `fallback`. */
+export function partyShortName(code: string, fallback: string = code): string {
+  return PARTY_BY_CODE[code]?.shortName ?? fallback;
+}
+
+/** Sort comparator: left-to-right on the political scale, then by descending value. */
+export function byLeftRightThenValue(
+  a: { partyCode: string; value: number },
+  b: { partyCode: string; value: number },
+): number {
+  const scale = (code: string) => PARTY_BY_CODE[code]?.leftRightScale ?? Number.POSITIVE_INFINITY;
+  return scale(a.partyCode) - scale(b.partyCode) || b.value - a.value;
+}
