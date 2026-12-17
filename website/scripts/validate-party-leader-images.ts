@@ -20,7 +20,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function describeError(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
-  if (error.name === "AbortError") return `Request timeout after ${REQUEST_TIMEOUT_MS}ms`;
+  if (error.name === "AbortError" || error.name === "TimeoutError") return `Request timeout after ${REQUEST_TIMEOUT_MS}ms`;
   if (error instanceof AggregateError) {
     const messages = error.errors.map((e) => (e instanceof Error ? e.message : String(e)));
     return `${error.message} (${messages.join(", ")})`;

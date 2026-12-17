@@ -22,6 +22,7 @@ export function WeightedPollsBarChart({ data, updatedAt, pollsters }: Props) {
         day: "numeric",
         month: "long",
         year: "numeric",
+        timeZone: "Europe/Copenhagen",
       })}`,
     pollsters.length > 0 && `Baseret på data fra: ${pollsters.join(", ")}`,
   ].filter(Boolean);

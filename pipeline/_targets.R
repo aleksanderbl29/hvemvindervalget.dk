@@ -132,7 +132,7 @@ list(
   # write fails (and is retried) without blocking the model.
   tar_target(parties_db, write_db_table("parties", parties)),
   tar_target(polls_db, write_db_table("polls", polls |> mutate(days_out = as.character(days_out)))),
-  tar_target(pollsters_db, write_db_table("pollsters", pollsters)),
+  tar_target(pollsters_db, upsert_db_table("pollsters", pollsters, by = "name")),
   tar_target(
     latest_poll_db,
     write_db_table("latest_poll", latest_poll |> mutate(days_out = as.character(days_out)))
