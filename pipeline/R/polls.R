@@ -133,10 +133,12 @@ prepare_model_inputs <- function(
     left_join(pollster_lookup, by = "pollster") |>
     arrange(poll_id)
 
+  # Columns must follow party_id: the Stan model, prior and output labels all
+  # index parties by party_id, with the last party as the ALR reference.
   y_matrix <- completed_polls |>
     select(poll_id, party_id, share) |>
+    arrange(poll_id, party_id) |>
     pivot_wider(names_from = party_id, values_from = share, values_fill = 0) |>
-    arrange(poll_id) |>
     select(-poll_id) |>
     as.matrix()
 
