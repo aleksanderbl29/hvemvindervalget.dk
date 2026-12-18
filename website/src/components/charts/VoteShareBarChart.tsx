@@ -1,91 +1,104 @@
-import { PARTY_BY_CODE, partyColor } from "@/data/parties";
-import type { ModelSummaryDatum } from "@/components/charts/ModelSummaryBarChart";
+import { byLeftRightThenValue, partyColor, partyShortName } from "@/data/parties";
+import type { PartyForecast } from "@/lib/forecast";
 
 type VoteShareBarChartProps = {
-  data: ModelSummaryDatum[];
+  data: PartyForecast[];
 };
 
-function roundUpToStep(value: number, step: number): number {
-  return Math.ceil(value / step) * step;
-}
+const CHART_HEIGHT = 340;
+const MARGIN = { top: 18, right: 24, bottom: 84, left: 48 };
+const TICK_STEP = 5;
+const THRESHOLD_PERCENT = 2;
+const WHISKER_HALF_WIDTH = 7;
+/** Each whisker is drawn twice: a white halo underneath a dark stroke. */
+const WHISKER_STROKES = [
+  { stroke: "#ffffff", strokeWidth: 4 },
+  { stroke: "#0f172a", strokeWidth: 2 },
+];
 
-function formatPercent(value: number | null): string {
-  if (value === null) return "–";
-  return `${value.toFixed(1)}%`;
+function Whisker({ x, top, bottom }: { x: number; top: number; bottom: number }) {
+  const segments = [
+    [x, top, x, bottom],
+    [x - WHISKER_HALF_WIDTH, top, x + WHISKER_HALF_WIDTH, top],
+    [x - WHISKER_HALF_WIDTH, bottom, x + WHISKER_HALF_WIDTH, bottom],
+  ];
+
+  return WHISKER_STROKES.map((style) =>
+    segments.map(([x1, y1, x2, y2], i) => (
+      <line
+        key={`${style.stroke}-${i}`}
+        x1={x1}
+        y1={y1}
+        x2={x2}
+        y2={y2}
+        {...style}
+        strokeLinecap="round"
+      />
+    )),
+  );
 }
 
 export function VoteShareBarChart({ data }: VoteShareBarChartProps) {
-  const sortedData = [...data]
-    .filter((entry) => entry.value > 0)
-    .sort((a, b) => {
-      const aScale = PARTY_BY_CODE[a.partyCode]?.leftRightScale ?? Number.POSITIVE_INFINITY;
-      const bScale = PARTY_BY_CODE[b.partyCode]?.leftRightScale ?? Number.POSITIVE_INFINITY;
-      return aScale - bScale || b.value - a.value;
-    });
+  const sortedData = data.filter((entry) => entry.value > 0).sort(byLeftRightThenValue);
 
-  const chartHeight = 340;
   const chartWidth = Math.max(820, sortedData.length * 64 + 120);
-  const margin = { top: 18, right: 24, bottom: 84, left: 48 };
-  const innerWidth = chartWidth - margin.left - margin.right;
-  const innerHeight = chartHeight - margin.top - margin.bottom;
-  const yAxisMax = roundUpToStep(
-    Math.max(...sortedData.map((entry) => Math.max(entry.value, entry.upperBound ?? entry.value)), 20),
-    5,
+  const innerWidth = chartWidth - MARGIN.left - MARGIN.right;
+  const innerHeight = CHART_HEIGHT - MARGIN.top - MARGIN.bottom;
+  const baselineY = MARGIN.top + innerHeight;
+  const maxValue = Math.max(
+    ...sortedData.map((entry) => Math.max(entry.value, entry.upperBound ?? entry.value)),
+    20,
   );
+  const yAxisMax = Math.ceil(maxValue / TICK_STEP) * TICK_STEP;
+  const toY = (value: number) => baselineY - (value / yAxisMax) * innerHeight;
   const slotWidth = innerWidth / Math.max(sortedData.length, 1);
   const barWidth = Math.min(34, slotWidth * 0.58);
-  const tickValues = Array.from({ length: Math.floor(yAxisMax / 5) + 1 }, (_, index) => index * 5);
-  const cutoffValue = 2;
-  const cutoffY = margin.top + innerHeight - (cutoffValue / yAxisMax) * innerHeight;
+  const ticks = Array.from({ length: yAxisMax / TICK_STEP + 1 }, (_, i) => i * TICK_STEP);
 
   return (
     <div className="space-y-4">
       <div className="overflow-x-auto pb-2">
         <svg
-          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+          viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`}
           className="min-w-[820px] w-full"
           role="img"
-          aria-label="Soejlediagram over partiernes forventede stemmeandele"
+          aria-label="Søjlediagram over partiernes forventede stemmeandele"
         >
-          {tickValues.map((tick) => {
-            const y = margin.top + innerHeight - (tick / yAxisMax) * innerHeight;
-
-            return (
-              <g key={tick}>
-                <line
-                  x1={margin.left}
-                  y1={y}
-                  x2={margin.left + innerWidth}
-                  y2={y}
-                  stroke="#e2e8f0"
-                  strokeWidth="1"
-                />
-                <text
-                  x={margin.left - 10}
-                  y={y + 4}
-                  textAnchor="end"
-                  className="fill-slate-500 text-[10px]"
-                >
-                  {tick}%
-                </text>
-              </g>
-            );
-          })}
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <line
+                x1={MARGIN.left}
+                y1={toY(tick)}
+                x2={MARGIN.left + innerWidth}
+                y2={toY(tick)}
+                stroke="#e2e8f0"
+                strokeWidth="1"
+              />
+              <text
+                x={MARGIN.left - 10}
+                y={toY(tick) + 4}
+                textAnchor="end"
+                className="fill-slate-500 text-[10px]"
+              >
+                {tick}%
+              </text>
+            </g>
+          ))}
 
           <line
-            x1={margin.left}
-            y1={margin.top + innerHeight}
-            x2={margin.left + innerWidth}
-            y2={margin.top + innerHeight}
+            x1={MARGIN.left}
+            y1={baselineY}
+            x2={MARGIN.left + innerWidth}
+            y2={baselineY}
             stroke="#94a3b8"
             strokeWidth="1"
           />
 
           <line
-            x1={margin.left}
-            y1={cutoffY}
-            x2={margin.left + innerWidth}
-            y2={cutoffY}
+            x1={MARGIN.left}
+            y1={toY(THRESHOLD_PERCENT)}
+            x2={MARGIN.left + innerWidth}
+            y2={toY(THRESHOLD_PERCENT)}
             stroke="#0f172a"
             strokeWidth="1"
             strokeDasharray="3 3"
@@ -93,94 +106,35 @@ export function VoteShareBarChart({ data }: VoteShareBarChartProps) {
           />
 
           {sortedData.map((entry, index) => {
-            const xCenter = margin.left + slotWidth * index + slotWidth / 2;
-            const barHeight = (entry.value / yAxisMax) * innerHeight;
-            const barX = xCenter - barWidth / 2;
-            const barY = margin.top + innerHeight - barHeight;
-            const lowerBound = entry.lowerBound ?? entry.value;
-            const upperBound = entry.upperBound ?? entry.value;
-            const whiskerTop = margin.top + innerHeight - (upperBound / yAxisMax) * innerHeight;
-            const whiskerBottom = margin.top + innerHeight - (lowerBound / yAxisMax) * innerHeight;
-            const color = partyColor(entry.partyCode);
-            const label = PARTY_BY_CODE[entry.partyCode]?.shortName ?? entry.partyName;
-            const valueLabelY = Math.max(margin.top + 12, Math.min(barY, whiskerTop) - 18);
+            const xCenter = MARGIN.left + slotWidth * (index + 0.5);
+            const barY = toY(entry.value);
+            const whiskerTop = toY(entry.upperBound ?? entry.value);
+            const whiskerBottom = toY(entry.lowerBound ?? entry.value);
+            const label = partyShortName(entry.partyCode, entry.partyName);
 
             return (
               <g key={entry.partyCode}>
-                <line
-                  x1={xCenter}
-                  y1={whiskerTop}
-                  x2={xCenter}
-                  y2={whiskerBottom}
-                  stroke="#ffffff"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={xCenter - 7}
-                  y1={whiskerTop}
-                  x2={xCenter + 7}
-                  y2={whiskerTop}
-                  stroke="#ffffff"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={xCenter - 7}
-                  y1={whiskerBottom}
-                  x2={xCenter + 7}
-                  y2={whiskerBottom}
-                  stroke="#ffffff"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={xCenter}
-                  y1={whiskerTop}
-                  x2={xCenter}
-                  y2={whiskerBottom}
-                  stroke="#0f172a"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={xCenter - 7}
-                  y1={whiskerTop}
-                  x2={xCenter + 7}
-                  y2={whiskerTop}
-                  stroke="#0f172a"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={xCenter - 7}
-                  y1={whiskerBottom}
-                  x2={xCenter + 7}
-                  y2={whiskerBottom}
-                  stroke="#0f172a"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
+                <Whisker x={xCenter} top={whiskerTop} bottom={whiskerBottom} />
                 <rect
-                  x={barX}
+                  x={xCenter - barWidth / 2}
                   y={barY}
                   width={barWidth}
-                  height={Math.max(barHeight, 2)}
+                  height={Math.max(baselineY - barY, 2)}
                   rx="6"
-                  fill={color}
+                  fill={partyColor(entry.partyCode)}
                   opacity="0.88"
                 />
                 <text
                   x={xCenter}
-                  y={valueLabelY}
+                  y={Math.max(MARGIN.top + 12, Math.min(barY, whiskerTop) - 18)}
                   textAnchor="middle"
                   className="fill-slate-800 text-[11px] font-semibold"
                 >
-                  {formatPercent(entry.value)}
+                  {entry.value.toFixed(1)}%
                 </text>
                 <text
                   x={xCenter}
-                  y={margin.top + innerHeight + 18}
+                  y={baselineY + 18}
                   textAnchor="middle"
                   className="fill-slate-800 text-[11px] font-semibold"
                 >
@@ -188,7 +142,7 @@ export function VoteShareBarChart({ data }: VoteShareBarChartProps) {
                 </text>
                 <text
                   x={xCenter}
-                  y={margin.top + innerHeight + 34}
+                  y={baselineY + 34}
                   textAnchor="middle"
                   className="fill-slate-500 text-[10px]"
                 >

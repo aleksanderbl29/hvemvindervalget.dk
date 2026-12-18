@@ -1,46 +1,31 @@
+# Folketing seat structure: 135 constituency seats in 10 storkredse plus 40
+# compensatory seats spread over 3 landsdele, 175 seats in total.
 get_folketing_seat_metadata <- function() {
   constituencies <- tribble(
-    ~landsdel_nr, ~landsdel, ~storkreds_nr, ~storkreds, ~constituency_seats,
-    1L, "Hovedstaden", 1L, "Kobenhavns Storkreds", 17L,
-    1L, "Hovedstaden", 2L, "Kobenhavns Omegns Storkreds", 11L,
-    1L, "Hovedstaden", 3L, "Nordsjaellands Storkreds", 10L,
-    1L, "Hovedstaden", 4L, "Bornholms Storkreds", 2L,
-    2L, "Sjalland-Syddanmark", 5L, "Sjallands Storkreds", 20L,
-    2L, "Sjalland-Syddanmark", 6L, "Fyns Storkreds", 12L,
-    2L, "Sjalland-Syddanmark", 7L, "Sydjyllands Storkreds", 17L,
-    3L, "Midtjylland-Nordjylland", 8L, "Ostjyllands Storkreds", 19L,
-    3L, "Midtjylland-Nordjylland", 9L, "Vestjyllands Storkreds", 13L,
-    3L, "Midtjylland-Nordjylland", 10L, "Nordjyllands Storkreds", 14L
+    ~landsdel_nr, ~storkreds_nr, ~storkreds, ~constituency_seats,
+    1L, 1L, "Kobenhavns Storkreds", 17L,
+    1L, 2L, "Kobenhavns Omegns Storkreds", 11L,
+    1L, 3L, "Nordsjaellands Storkreds", 10L,
+    1L, 4L, "Bornholms Storkreds", 2L,
+    2L, 5L, "Sjallands Storkreds", 20L,
+    2L, 6L, "Fyns Storkreds", 12L,
+    2L, 7L, "Sydjyllands Storkreds", 17L,
+    3L, 8L, "Ostjyllands Storkreds", 19L,
+    3L, 9L, "Vestjyllands Storkreds", 13L,
+    3L, 10L, "Nordjyllands Storkreds", 14L
   )
 
-  geodk_constituencies <- tryCatch(
-    geodk::constituencies() |>
-      sf::st_drop_geometry() |>
-      janitor::clean_names(),
-    error = function(e) NULL
-  )
-
-  if (!is.null(geodk_constituencies)) {
-    name_col <- intersect(c("name", "navn"), names(geodk_constituencies))
-
-    if (length(name_col) == 1 && nrow(geodk_constituencies) == 10) {
-      geodk_names <- geodk_constituencies |>
-        transmute(storkreds = .data[[name_col]]) |>
-        mutate(storkreds_clean = janitor::make_clean_names(storkreds))
-
-      constituencies <- constituencies |>
-        mutate(storkreds_clean = janitor::make_clean_names(storkreds)) |>
-        left_join(geodk_names, by = "storkreds_clean", suffix = c("_local", "_geodk")) |>
-        mutate(storkreds = coalesce(storkreds_geodk, storkreds_local)) |>
-        select(-storkreds_clean, -storkreds_local, -storkreds_geodk)
-    }
-  }
-
-  provinces <- constituencies |>
-    distinct(landsdel_nr, landsdel) |>
-    mutate(
-      compensatory_seats = c(12L, 14L, 14L),
-      total_seats = c(52L, 63L, 60L)
+  provinces <- tribble(
+    ~landsdel_nr, ~landsdel, ~compensatory_seats,
+    1L, "Hovedstaden", 12L,
+    2L, "Sjalland-Syddanmark", 14L,
+    3L, "Midtjylland-Nordjylland", 14L
+  ) |>
+    left_join(
+      constituencies |>
+        group_by(landsdel_nr) |>
+        summarise(constituency_seats = sum(constituency_seats)),
+      by = "landsdel_nr"
     )
 
   list(
@@ -50,22 +35,17 @@ get_folketing_seat_metadata <- function() {
   )
 }
 
-get_latest_storkreds_baseline <- function(election_results, forecast_parties) {
-  latest_election_date <- max(election_results$date)
-  seat_metadata <- get_folketing_seat_metadata()
+get_latest_storkreds_baseline <- function(election_results, forecast_parties, seat_metadata) {
+  latest_results <- election_results |>
+    filter(date == max(date))
 
-  total_votes <- election_results |>
-    filter(date == latest_election_date) |>
+  total_votes <- latest_results |>
     group_by(landsdel_nr, storkreds_nr) |>
     summarise(total_votes = sum(votes, na.rm = TRUE), .groups = "drop")
-
   national_total_votes <- sum(total_votes$total_votes)
 
-  party_votes <- election_results |>
-    filter(
-      date == latest_election_date,
-      party_code %in% forecast_parties$party_code
-    ) |>
+  party_votes <- latest_results |>
+    filter(party_code %in% forecast_parties$party_code) |>
     group_by(landsdel_nr, storkreds_nr, party_code) |>
     summarise(votes = sum(votes, na.rm = TRUE), .groups = "drop") |>
     right_join(
@@ -89,54 +69,66 @@ get_latest_storkreds_baseline <- function(election_results, forecast_parties) {
   national_baseline <- party_votes |>
     group_by(party_code, party_id, party_name_short) |>
     summarise(votes = sum(votes), .groups = "drop") |>
-    mutate(
-      national_share = votes / sum(votes)
-    )
+    mutate(national_share = votes / sum(votes))
 
   list(
-    latest_election_date = latest_election_date,
     storkreds_votes = party_votes,
     national_baseline = national_baseline
   )
 }
 
+# Hare quota with largest remainders.
+allocate_by_largest_remainder <- function(votes, n_seats) {
+  quota <- sum(votes) / n_seats
+
+  if (quota <= 0) {
+    return(rep(0L, length(votes)))
+  }
+
+  raw <- votes / quota
+  seats <- floor(raw)
+  remaining <- n_seats - sum(seats)
+
+  if (remaining > 0) {
+    winners <- order(raw - seats, decreasing = TRUE)[seq_len(remaining)]
+    seats[winners] <- seats[winners] + 1
+  }
+
+  seats
+}
+
+# Highest-averages allocation: each seat goes to the largest votes / divisor_fn(seats so far).
 allocate_divisor_seats <- function(votes, n_seats, divisor_fn) {
   seat_counts <- rep(0L, length(votes))
 
-  if (n_seats <= 0 || sum(votes) <= 0) {
-    return(seat_counts)
-  }
-
   for (seat_idx in seq_len(n_seats)) {
-    quotients <- votes / divisor_fn(seat_counts)
-    winner <- which.max(quotients)
+    winner <- which.max(votes / divisor_fn(seat_counts))
     seat_counts[winner] <- seat_counts[winner] + 1L
   }
 
   seat_counts
 }
 
+# Sum projected votes over the given grouping columns.
+sum_projected_votes <- function(projected_votes, ...) {
+  projected_votes |>
+    group_by(...) |>
+    summarise(votes = sum(projected_votes), .groups = "drop")
+}
+
+# Scale the latest election's storkreds results so national shares match one
+# posterior draw, shrinking 15% towards a uniform national swing.
 project_vote_draw_to_storkreds <- function(draw_votes, baseline) {
-  draw_vector <- draw_votes |>
-    arrange(party_id) |>
-    pull(vote_share)
+  draw_share <- set_names(draw_votes$vote_share, draw_votes$party_code)
 
-  names(draw_vector) <- draw_votes |>
-    arrange(party_id) |>
-    pull(party_code)
-
-  baseline_national <- baseline$national_baseline |>
-    arrange(party_id)
-
-  projected_votes <- baseline$storkreds_votes |>
+  baseline$storkreds_votes |>
     left_join(
-      baseline_national |>
-        select(party_code, national_share),
+      baseline$national_baseline |> select(party_code, national_share),
       by = "party_code"
     ) |>
     group_by(landsdel_nr, storkreds_nr) |>
     mutate(
-      draw_share = draw_vector[party_code],
+      draw_share = draw_share[party_code],
       stabilized_raw = case_when(
         national_share > 1e-6 ~
           0.85 * storkreds_share * (draw_share / national_share) +
@@ -147,90 +139,77 @@ project_vote_draw_to_storkreds <- function(draw_votes, baseline) {
       projected_votes = projected_share * first(total_votes)
     ) |>
     ungroup()
-
-  projected_votes
 }
 
-compute_party_eligibility <- function(
-  projected_votes,
-  seat_metadata,
-  constituency_seats_by_party
-) {
-  national_votes <- projected_votes |>
+# A party qualifies for compensatory seats with a constituency seat, the
+# province quota in at least 2 of 3 landsdele, or 2% of the national vote.
+compute_party_eligibility <- function(projected_votes, seat_metadata, constituency_seats_by_party) {
+  province_quota <- projected_votes |>
+    sum_projected_votes(landsdel_nr) |>
+    left_join(seat_metadata$provinces, by = "landsdel_nr") |>
+    transmute(landsdel_nr, quota = votes / constituency_seats)
+
+  province_hits <- projected_votes |>
+    sum_projected_votes(landsdel_nr, party_code, party_id) |>
+    left_join(province_quota, by = "landsdel_nr") |>
     group_by(party_code, party_id) |>
-    summarise(votes = sum(projected_votes), .groups = "drop")
+    summarise(province_hits = sum(votes >= quota), .groups = "drop")
 
-  province_votes <- projected_votes |>
-    group_by(landsdel_nr, party_code, party_id) |>
-    summarise(votes = sum(projected_votes), .groups = "drop")
-
-  province_totals <- projected_votes |>
-    group_by(landsdel_nr) |>
-    summarise(total_votes = sum(projected_votes), .groups = "drop") |>
-    left_join(
-      seat_metadata$provinces |>
-        select(landsdel_nr, constituency_seats = total_seats, compensatory_seats),
-      by = "landsdel_nr"
-    ) |>
-    mutate(constituency_seats = constituency_seats - compensatory_seats)
-
-  province_threshold_hits <- province_votes |>
-    left_join(province_totals, by = "landsdel_nr") |>
-    mutate(meets_province_threshold = votes >= total_votes / constituency_seats) |>
-    group_by(party_code, party_id) |>
-    summarise(
-      province_hits = sum(meets_province_threshold),
-      .groups = "drop"
-    )
-
-  constituency_winners <- constituency_seats_by_party |>
-    group_by(party_code, party_id) |>
-    summarise(constituency_seats = sum(constituency_seats), .groups = "drop")
-
-  eligibility <- national_votes |>
+  projected_votes |>
+    sum_projected_votes(party_code, party_id) |>
     mutate(national_share = votes / sum(votes)) |>
-    left_join(province_threshold_hits, by = c("party_code", "party_id")) |>
-    left_join(constituency_winners, by = c("party_code", "party_id")) |>
+    left_join(province_hits, by = c("party_code", "party_id")) |>
+    left_join(
+      constituency_seats_by_party |>
+        group_by(party_code, party_id) |>
+        summarise(constituency_seats = sum(constituency_seats), .groups = "drop"),
+      by = c("party_code", "party_id")
+    ) |>
     mutate(
       province_hits = coalesce(province_hits, 0L),
       constituency_seats = coalesce(constituency_seats, 0L),
-      eligible = constituency_seats > 0 |
-        province_hits >= 2 |
-        national_share >= 0.02
+      eligible = constituency_seats > 0 | province_hits >= 2 | national_share >= 0.02
     )
-
-  eligibility
 }
 
+# Distribute each party's compensatory seats over landsdele (Sainte-Laguë
+# divisors 1, 3, 5, ... counting constituency seats already won), subject to
+# each landsdel's fixed number of compensatory seats.
 allocate_compensatory_province_seats <- function(
   projected_votes,
   seat_metadata,
   constituency_seats_by_party,
   party_total_seats
 ) {
-  province_votes <- projected_votes |>
-    group_by(landsdel_nr, party_code, party_id) |>
-    summarise(votes = sum(projected_votes), .groups = "drop")
-
-  province_constituency <- constituency_seats_by_party |>
-    group_by(landsdel_nr, party_code, party_id) |>
-    summarise(constituency_seats = sum(constituency_seats), .groups = "drop")
-
   province_grid <- expand_grid(
     landsdel_nr = seat_metadata$provinces$landsdel_nr,
     party_id = party_total_seats$party_id
   ) |>
     left_join(
-      party_total_seats |>
-        select(party_id, party_code, total_seats),
-      by = "party_id"
+      projected_votes |> sum_projected_votes(landsdel_nr, party_id),
+      by = c("landsdel_nr", "party_id")
     ) |>
-    left_join(province_votes, by = c("landsdel_nr", "party_id", "party_code")) |>
-    left_join(province_constituency, by = c("landsdel_nr", "party_id", "party_code")) |>
+    left_join(
+      constituency_seats_by_party |>
+        group_by(landsdel_nr, party_id) |>
+        summarise(constituency_seats = sum(constituency_seats), .groups = "drop"),
+      by = c("landsdel_nr", "party_id")
+    ) |>
     mutate(
       votes = coalesce(votes, 0),
       constituency_seats = coalesce(constituency_seats, 0L)
     )
+
+  to_party_matrix <- function(values_from) {
+    province_grid |>
+      select(party_id, landsdel_nr, all_of(values_from)) |>
+      pivot_wider(names_from = landsdel_nr, values_from = all_of(values_from), values_fill = 0) |>
+      arrange(party_id) |>
+      select(-party_id) |>
+      as.matrix()
+  }
+  party_vote_matrix <- to_party_matrix("votes")
+  party_constituency_matrix <- to_party_matrix("constituency_seats")
 
   party_quota <- party_total_seats |>
     mutate(compensatory_seats = pmax(total_seats - constituency_seats, 0L)) |>
@@ -243,164 +222,66 @@ allocate_compensatory_province_seats <- function(
   assigned <- matrix(
     0L,
     nrow = nrow(party_quota),
-    ncol = nrow(seat_metadata$provinces),
-    dimnames = list(party_quota$party_id, seat_metadata$provinces$landsdel_nr)
+    ncol = length(province_quota),
+    dimnames = list(party_quota$party_id, sort(seat_metadata$provinces$landsdel_nr))
   )
 
-  party_constituency_matrix <- province_grid |>
-    select(party_id, landsdel_nr, constituency_seats) |>
-    pivot_wider(
-      names_from = landsdel_nr,
-      values_from = constituency_seats,
-      values_fill = 0
-    ) |>
-    arrange(party_id) |>
-    select(-party_id) |>
-    as.matrix()
+  for (seat_idx in seq_len(sum(party_quota$compensatory_seats))) {
+    quotients <- party_vote_matrix / (2 * (party_constituency_matrix + assigned) + 1)
+    quotients[rowSums(assigned) >= party_quota$compensatory_seats, ] <- -Inf
+    quotients[, colSums(assigned) >= province_quota] <- -Inf
 
-  party_vote_matrix <- province_grid |>
-    select(party_id, landsdel_nr, votes) |>
-    pivot_wider(
-      names_from = landsdel_nr,
-      values_from = votes,
-      values_fill = 0
-    ) |>
-    arrange(party_id) |>
-    select(-party_id) |>
-    as.matrix()
-
-  total_compensatory_seats <- sum(party_quota$compensatory_seats)
-
-  if (total_compensatory_seats > 0) {
-    for (seat_idx in seq_len(total_compensatory_seats)) {
-      quotients <- matrix(
-        -Inf,
-        nrow = nrow(assigned),
-        ncol = ncol(assigned)
-      )
-
-      for (party_idx in seq_len(nrow(assigned))) {
-        if (sum(assigned[party_idx, ]) >= party_quota$compensatory_seats[party_idx]) {
-          next
-        }
-
-        for (province_idx in seq_len(ncol(assigned))) {
-          if (sum(assigned[, province_idx]) >= province_quota[province_idx]) {
-            next
-          }
-
-          total_existing <- party_constituency_matrix[party_idx, province_idx] +
-            assigned[party_idx, province_idx]
-
-          quotients[party_idx, province_idx] <-
-            party_vote_matrix[party_idx, province_idx] / (2 * total_existing + 1)
-        }
-      }
-
-      winner <- which(quotients == max(quotients), arr.ind = TRUE)[1, ]
-      assigned[winner[1], winner[2]] <- assigned[winner[1], winner[2]] + 1L
-    }
+    winner <- which(quotients == max(quotients), arr.ind = TRUE)[1, ]
+    assigned[winner[1], winner[2]] <- assigned[winner[1], winner[2]] + 1L
   }
 
-  province_assignments <- as_tibble(assigned, rownames = "party_id") |>
-    mutate(party_id = as.integer(party_id)) |>
-    pivot_longer(
-      cols = -party_id,
-      names_to = "landsdel_nr",
-      values_to = "compensatory_seats"
-    ) |>
-    mutate(landsdel_nr = as.integer(landsdel_nr)) |>
-    left_join(
-      party_quota |>
-        select(party_id, party_code),
-      by = "party_id"
-    )
-
-  province_assignments
+  as_tibble(assigned, rownames = "party_id") |>
+    pivot_longer(cols = -party_id, names_to = "landsdel_nr", values_to = "compensatory_seats") |>
+    mutate(across(c(party_id, landsdel_nr), as.integer)) |>
+    left_join(party_quota |> select(party_id, party_code), by = "party_id")
 }
 
+# Within each landsdel, place a party's compensatory seats in its storkredse
+# using divisors 1, 4, 7, ... counting constituency seats already won.
 allocate_compensatory_storkreds_seats <- function(
   projected_votes,
   seat_metadata,
   constituency_seats_by_party,
   province_compensatory
 ) {
-  storkreds_constituency <- constituency_seats_by_party |>
-    select(landsdel_nr, storkreds_nr, party_code, party_id, constituency_seats)
-
-  storkreds_votes <- projected_votes |>
-    group_by(landsdel_nr, storkreds_nr, party_code, party_id) |>
-    summarise(votes = sum(projected_votes), .groups = "drop")
-
-  constituency_grid <- expand_grid(
-    storkreds_nr = seat_metadata$constituencies$storkreds_nr,
-    party_id = unique(province_compensatory$party_id)
-  ) |>
+  storkreds_grid <- seat_metadata$constituencies |>
+    select(landsdel_nr, storkreds_nr) |>
     left_join(
-      seat_metadata$constituencies |>
-        select(landsdel_nr, storkreds_nr),
-      by = "storkreds_nr"
+      projected_votes |> sum_projected_votes(landsdel_nr, storkreds_nr, party_id),
+      by = c("landsdel_nr", "storkreds_nr"),
+      relationship = "one-to-many"
     ) |>
     left_join(
-      province_compensatory |>
-        select(party_id, party_code),
-      by = "party_id"
+      constituency_seats_by_party |> select(landsdel_nr, storkreds_nr, party_id, constituency_seats),
+      by = c("landsdel_nr", "storkreds_nr", "party_id")
     ) |>
-    distinct() |>
-    left_join(storkreds_votes, by = c("landsdel_nr", "storkreds_nr", "party_id", "party_code")) |>
-    left_join(
-      storkreds_constituency,
-      by = c("landsdel_nr", "storkreds_nr", "party_id", "party_code")
-    ) |>
-    mutate(
-      votes = coalesce(votes, 0),
-      constituency_seats = coalesce(constituency_seats, 0L)
-    )
+    mutate(constituency_seats = coalesce(constituency_seats, 0L))
 
-  assignments <- list()
-
-  for (province_id in unique(province_compensatory$landsdel_nr)) {
-    province_storkredse <- seat_metadata$constituencies |>
-      filter(landsdel_nr == province_id) |>
-      arrange(storkreds_nr) |>
-      pull(storkreds_nr)
-
-    province_parties <- province_compensatory |>
-      filter(landsdel_nr == province_id, compensatory_seats > 0)
-
-    for (row_idx in seq_len(nrow(province_parties))) {
-      party_id <- province_parties$party_id[row_idx]
-      party_code <- province_parties$party_code[row_idx]
-      seats_to_allocate <- province_parties$compensatory_seats[row_idx]
-
-      province_votes <- constituency_grid |>
-        filter(landsdel_nr == province_id, party_id == !!party_id) |>
+  province_compensatory |>
+    filter(compensatory_seats > 0) |>
+    pmap(function(party_id, landsdel_nr, compensatory_seats, party_code) {
+      storkredse <- storkreds_grid |>
+        filter(landsdel_nr == !!landsdel_nr, party_id == !!party_id) |>
         arrange(storkreds_nr)
 
-      assigned <- rep(0L, length(province_storkredse))
-      names(assigned) <- province_storkredse
-
-      if (seats_to_allocate > 0) {
-        for (seat_idx in seq_len(seats_to_allocate)) {
-          quotients <- province_votes$votes /
-            (1 + 3 * (province_votes$constituency_seats + assigned))
-
-          winner_idx <- which.max(quotients)
-          assigned[winner_idx] <- assigned[winner_idx] + 1L
-        }
-      }
-
-      assignments[[length(assignments) + 1L]] <- tibble(
-        landsdel_nr = province_id,
-        storkreds_nr = province_storkredse,
+      tibble(
+        landsdel_nr = landsdel_nr,
+        storkreds_nr = storkredse$storkreds_nr,
         party_id = party_id,
         party_code = party_code,
-        compensatory_seats = assigned
+        compensatory_seats = allocate_divisor_seats(
+          storkredse$votes,
+          compensatory_seats,
+          function(seats) 1 + 3 * (storkredse$constituency_seats + seats)
+        )
       )
-    }
-  }
-
-  bind_rows(assignments)
+    }) |>
+    bind_rows()
 }
 
 simulate_folketing_seats <- function(
@@ -409,94 +290,66 @@ simulate_folketing_seats <- function(
   forecast_parties
 ) {
   seat_metadata <- get_folketing_seat_metadata()
-  baseline <- get_latest_storkreds_baseline(election_results, forecast_parties)
+  baseline <- get_latest_storkreds_baseline(election_results, forecast_parties, seat_metadata)
 
-  draw_ids <- vote_forecast_draws |>
-    distinct(.draw) |>
-    arrange(.draw) |>
-    pull(.draw)
-
-  seat_results <- vector("list", length(draw_ids))
-
-  for (draw_idx in seq_along(draw_ids)) {
-    draw_id <- draw_ids[draw_idx]
-
-    draw_votes <- vote_forecast_draws |>
-      filter(.draw == draw_id) |>
-      distinct(.draw, party_id, party_code, party_name, party_name_short, vote_share)
-
+  simulate_draw <- function(draw_votes) {
     projected_votes <- project_vote_draw_to_storkreds(draw_votes, baseline)
 
-    constituency_allocations <- projected_votes |>
+    constituency_by_party <- projected_votes |>
       left_join(
-        seat_metadata$constituencies |>
-          select(landsdel_nr, storkreds_nr, constituency_seats_total = constituency_seats),
-        by = c("landsdel_nr", "storkreds_nr")
+        seat_metadata$constituencies |> select(storkreds_nr, n_seats = constituency_seats),
+        by = "storkreds_nr"
       ) |>
       group_by(landsdel_nr, storkreds_nr) |>
-      group_modify(~ {
-        seat_counts <- allocate_divisor_seats(
-          votes = .x$projected_votes,
-          n_seats = first(.x$constituency_seats_total),
-          divisor_fn = function(seats) seats + 1
-        )
+      mutate(
+        # D'Hondt; a storkreds without votes awards no seats.
+        constituency_seats = if (sum(projected_votes) > 0) {
+          allocate_divisor_seats(projected_votes, first(n_seats), function(seats) seats + 1)
+        } else {
+          0L
+        }
+      ) |>
+      ungroup() |>
+      select(landsdel_nr, storkreds_nr, party_code, party_id, constituency_seats)
 
-        .x |>
-          mutate(constituency_seats = seat_counts)
-      }) |>
-      ungroup()
-
-    constituency_by_party <- constituency_allocations |>
-      group_by(landsdel_nr, storkreds_nr, party_code, party_id) |>
-      summarise(constituency_seats = sum(constituency_seats), .groups = "drop")
-
-    eligibility <- compute_party_eligibility(
-      projected_votes = projected_votes,
-      seat_metadata = seat_metadata,
-      constituency_seats_by_party = constituency_by_party
-    )
+    eligible_parties <- compute_party_eligibility(projected_votes, seat_metadata, constituency_by_party) |>
+      filter(eligible) |>
+      select(party_code, party_id)
 
     eligible_votes <- projected_votes |>
-      inner_join(
-        eligibility |>
-          filter(eligible) |>
-          select(party_code, party_id),
-        by = c("party_code", "party_id")
-      )
+      semi_join(eligible_parties, by = c("party_code", "party_id"))
+    eligible_constituency <- constituency_by_party |>
+      semi_join(eligible_parties, by = c("party_code", "party_id"))
 
     party_total_seats <- eligible_votes |>
-      group_by(party_code, party_id) |>
-      summarise(votes = sum(projected_votes), .groups = "drop") |>
+      sum_projected_votes(party_code, party_id) |>
       mutate(total_seats = allocate_by_largest_remainder(votes, seat_metadata$total_seats)) |>
       left_join(
-        constituency_by_party |>
-          group_by(party_code, party_id) |>
+        eligible_constituency |>
+          group_by(party_id) |>
           summarise(constituency_seats = sum(constituency_seats), .groups = "drop"),
-        by = c("party_code", "party_id")
+        by = "party_id"
       ) |>
       mutate(constituency_seats = coalesce(constituency_seats, 0L))
 
     province_compensatory <- allocate_compensatory_province_seats(
-      projected_votes = eligible_votes,
-      seat_metadata = seat_metadata,
-      constituency_seats_by_party = constituency_by_party |>
-        semi_join(eligibility |> filter(eligible), by = c("party_code", "party_id")),
-      party_total_seats = party_total_seats
+      eligible_votes,
+      seat_metadata,
+      eligible_constituency,
+      party_total_seats
     )
 
     storkreds_compensatory <- allocate_compensatory_storkreds_seats(
-      projected_votes = eligible_votes,
-      seat_metadata = seat_metadata,
-      constituency_seats_by_party = constituency_by_party |>
-        semi_join(eligibility |> filter(eligible), by = c("party_code", "party_id")),
-      province_compensatory = province_compensatory
+      eligible_votes,
+      seat_metadata,
+      eligible_constituency,
+      province_compensatory
     )
 
-    total_seats <- draw_votes |>
-      select(party_id, party_code, party_name, party_name_short) |>
+    draw_votes |>
+      select(.draw, party_id, party_code, party_name, party_name_short) |>
       left_join(
-        party_total_seats |>
-          select(party_id, total_seats, constituency_seats),
+        party_total_seats |> select(party_id, total_seats, constituency_seats),
         by = "party_id"
       ) |>
       left_join(
@@ -505,30 +358,26 @@ simulate_folketing_seats <- function(
           summarise(compensatory_seats = sum(compensatory_seats), .groups = "drop"),
         by = "party_id"
       ) |>
-      mutate(
-        .draw = draw_id,
-        constituency_seats = coalesce(constituency_seats, 0L),
-        compensatory_seats = coalesce(compensatory_seats, 0L),
-        total_seats = coalesce(total_seats, 0L)
-      )
-
-    seat_results[[draw_idx]] <- total_seats
+      mutate(across(c(total_seats, constituency_seats, compensatory_seats), \(x) coalesce(x, 0L))) |>
+      relocate(.draw, .after = last_col())
   }
 
-  bind_rows(seat_results) |>
+  vote_forecast_draws |>
+    distinct(.draw, party_id, party_code, party_name, party_name_short, vote_share) |>
+    arrange(.draw, party_id) |>
+    group_split(.draw) |>
+    map(simulate_draw) |>
+    bind_rows() |>
     arrange(.draw, desc(total_seats), party_code)
 }
 
 summarise_seat_draws <- function(seat_draws) {
   seat_draws |>
-    group_by(party_code, party_name, party_name_short) |>
-    summarise(
-      mean_seats = mean(total_seats),
-      p10 = quantile(total_seats, 0.1),
-      median_seats = quantile(total_seats, 0.5),
-      p90 = quantile(total_seats, 0.9),
-      win_constituency_seat_prob = mean(constituency_seats > 0),
-      .groups = "drop"
+    summarise_draws(
+      total_seats,
+      "seats",
+      c("party_code", "party_name", "party_name_short"),
+      win_constituency_seat_prob = mean(constituency_seats > 0)
     ) |>
     arrange(desc(mean_seats))
 }

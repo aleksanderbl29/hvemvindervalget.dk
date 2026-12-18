@@ -2,11 +2,12 @@
 
 read_election_dates <- function(path) {
   read_csv2(path) |>
-    select(Valgdag, ValgId) |>
-    rename(valg_dato = Valgdag, valg_id = ValgId) |>
+    select(valg_dato = Valgdag, valg_id = ValgId) |>
     mutate(valg_dato = ymd(valg_dato)) |>
+    # Placeholder row (id 999) for the 2025 municipal election, which is not in
+    # the DST export.
     add_row(valg_dato = ymd("2025-11-18"), valg_id = 999) |>
-    arrange(ymd(valg_dato)) |>
+    arrange(valg_dato) |>
     mutate(valg = paste0("FV", year(valg_dato)))
 }
 
@@ -16,69 +17,45 @@ read_election_results <- function(
   mcp_info,
   parties
 ) {
-  x <- read_csv2(path) |>
+  # One row per polling station x election x column ("FVyyyy - <party or total>").
+  results <- read_csv2(path) |>
     select(
-      !ends_with(
-        c("Afgivne stemmer", "Andre ugyldige stemmer", "Blanke stemmer")
-      )
-    ) |>
-    rename(
       gruppe = Gruppe,
       valgsted_id = ValgstedId,
       kreds_nr = KredsNr,
       storkreds_nr = StorKredsNr,
-      landsdel_nr = LandsdelsNr
+      landsdel_nr = LandsdelsNr,
+      starts_with("FV") & !ends_with(c("Afgivne stemmer", "Andre ugyldige stemmer", "Blanke stemmer"))
     ) |>
-    mutate(across(!c("valgsted_id"), ~ str_replace_all(., ",", "."))) |>
-    mutate(across(!c("valgsted_id"), as.double)) |>
-    select(
-      any_of(
-        c(
-          "gruppe",
-          "valgsted_id",
-          "kreds_nr",
-          "storkreds_nr",
-          "landsdel_nr"
-        )
-      ),
-      starts_with("FV")
-    ) |>
-    pivot_longer(
-      cols = starts_with("FV"),
-      names_to = "valg",
-      values_to = "stemmer"
-    ) |>
-    separate(col = valg, into = c("valg", "party_code"), sep = " - ")
+    mutate(across(!c(gruppe, valgsted_id), ~ as.double(str_replace_all(., ",", ".")))) |>
+    pivot_longer(cols = starts_with("FV"), names_to = "valg", values_to = "stemmer") |>
+    # Party columns can contain " - " themselves; only the first split matters.
+    separate(col = valg, into = c("valg", "party_code"), sep = " - ", extra = "drop")
 
-  x |>
-    left_join(
-      x |>
-        filter(party_code == "Gyldige stemmer") |>
-        select(valgsted_id, valg, total_votes = stemmer) |>
-        distinct(),
-      by = c("valgsted_id", "valg")
-    ) |>
+  total_votes <- results |>
+    filter(party_code == "Gyldige stemmer") |>
+    distinct(valgsted_id, valg, total_votes = stemmer)
+
+  results |>
     filter(!party_code %in% c("Stemmeberettigede", "Gyldige stemmer")) |>
-    left_join(election_dates) |>
+    left_join(total_votes, by = c("valgsted_id", "valg")) |>
+    left_join(election_dates, by = "valg") |>
     mutate(
       valg = as.factor(valg),
-      percent = ((stemmer / total_votes) * 100),
-      valgsted = gruppe,
+      percent = (stemmer / total_votes) * 100,
       kommune_id = as.numeric(substr(valgsted_id, 1, 3)),
-      # party_name = substr(party_code, 3, nchar(party_code)),
       party_code = substr(party_code, 1, 1)
     ) |>
     left_join(parties, by = join_by(party_code)) |>
     left_join(mcp_info, by = join_by(kommune_id)) |>
     drop_na(percent, party_name) |>
-    mutate(party_exist = valg_dato > party_begin) |>
-    filter(party_exist == TRUE) |>
+    filter(valg_dato > party_begin) |>
     select(
       kommune,
       kommune_id,
       storkreds_nr,
       landsdel_nr,
-      valgsted,
+      valgsted = gruppe,
       valg,
       date = valg_dato,
       total_votes,

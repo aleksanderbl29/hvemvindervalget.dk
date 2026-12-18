@@ -1,13 +1,7 @@
 import { WaitingPage } from "@/components/WaitingPage";
 import { ModelLandingPage } from "@/components/pages/ModelLandingPage";
-import { runtimeConfig } from "@/lib/config";
+import { waitingMode } from "@/lib/config";
 
-export const runtime = "nodejs";
-
-export default async function HomePage() {
-  if (runtimeConfig.waitingMode) {
-    return <WaitingPage />;
-  }
-
-  return <ModelLandingPage />;
+export default function HomePage() {
+  return waitingMode ? <WaitingPage /> : <ModelLandingPage />;
 }

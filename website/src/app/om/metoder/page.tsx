@@ -1,35 +1,20 @@
 import type { Metadata } from "next";
-import { Link } from "@/components/ui/Link";
 import { InlineLink } from "@/components/ui/InlineLink";
+import { OmBreadcrumb } from "@/components/ui/OmBreadcrumb";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { InlineMath, BlockMath } from "react-katex";
 import "katex/dist/katex.min.css";
 
 export const metadata: Metadata = {
-  title: "Metoder | hvemvindervalget.dk",
+  title: "Metoder",
   description: "Læs om, hvordan hvemvindervalget.dk beregner valgprognoserne.",
 };
 
 export default function MetoderPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-14">
-      <nav className="mb-8 text-sm text-slate-500 flex items-center justify-between">
-        <div>
-          <Link href="/om" className="hover:text-slate-700 transition">
-            Om
-          </Link>
-          <span className="mx-2">/</span>
-          <span className="text-slate-800">Metoder</span>
-        </div>
-        <a
-          href="https://github.com/aleksanderbl29/hvemvindervalget.dk/commits/main/website/src/app/om/metoder/page.tsx"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-slate-700 transition"
-        >
-          Versionshistorik
-        </a>
-      </nav>
-      <h1 className="text-4xl font-semibold text-slate-900">Metoder</h1>
+      <OmBreadcrumb current="Metoder" sourcePath="website/src/app/om/metoder/page.tsx" />
+      <PageHeader title="Metoder" />
 
       <section className="mt-10 space-y-8 text-base text-slate-700 leading-relaxed">
         <div className="space-y-4">
@@ -62,7 +47,7 @@ export default function MetoderPage() {
 
           <p className="text-sm text-slate-500 pt-2">
             Den fulde implementering kan ses i{" "}
-            <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/polls.R#L97-L126">
+            <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/polls.R#L226-L243">
               polls.R
             </InlineLink>
             .
@@ -116,10 +101,7 @@ export default function MetoderPage() {
             <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/national_prior.R">
               national_prior.R
             </InlineLink>
-            ,{" "}
-            <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/storkreds_prior.R">
-              storkreds_prior.R
-            </InlineLink>{" "}
+{" "}
             og{" "}
             <InlineLink href="https://github.com/aleksanderbl29/hvemvindervalget.dk/blob/main/pipeline/R/seats.R">
               seats.R

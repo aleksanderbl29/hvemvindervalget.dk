@@ -1,110 +1,57 @@
 import { ChartShell } from "@/components/ui/ChartShell";
-import { PollsLineChart } from "@/components/charts/PollsLineChart";
-import type { RechartsChartData } from "@/lib/api/types";
+import { PollsLineChart, type PollRow } from "@/components/charts/PollsLineChart";
 import { LAST_ELECTION_DATE } from "@/lib/config";
-import { partyColor } from "@/data/parties";
-import { neon } from "@neondatabase/serverless";
+import { queryDb, toIsoDate, toNumber } from "@/lib/db";
 
-export const runtime = "nodejs";
-
-type PollsData = {
-  lineData: RechartsChartData;
-  /** date string → sorted list of unique pollster names that fielded a poll on that date */
-  pollstersByDate: Record<string, string[]>;
-};
-
-async function loadPollsData(): Promise<PollsData | null> {
-  const databaseUrl = process.env.DATABASE_URL;
-
-  if (!databaseUrl) {
-    console.error("[polls] DATABASE_URL is not set");
-    return null;
-  }
-
-  const sql = neon(databaseUrl);
-
-  try {
-    const rows = await sql`
-      SELECT *
+async function loadPollsData() {
+  const rows = await queryDb(
+    "polls",
+    (sql) => sql`
+      SELECT party_code, poll_date, value, pollster
       FROM polls
       WHERE segment = 'all'
         AND poll_date >= ${LAST_ELECTION_DATE}
       ORDER BY poll_date ASC
-    `;
+    `,
+  );
+  if (!rows || rows.length === 0) return null;
 
-    if (!rows || rows.length === 0) {
-      console.info("[polls] No data found in polls table");
-      return null;
+  const parties = new Set<string>();
+  const valuesByDate = new Map<string, Map<string, number>>();
+  const pollstersByDate = new Map<string, Set<string>>();
+
+  for (const row of rows) {
+    const date = toIsoDate(row.poll_date);
+    const value = toNumber(row.value);
+    const partyCode = row.party_code ? String(row.party_code) : null;
+    if (!date || !partyCode || value === null) continue;
+
+    if (!valuesByDate.has(date)) valuesByDate.set(date, new Map());
+    // Several polls on one date: the last one wins.
+    valuesByDate.get(date)!.set(partyCode, value);
+    parties.add(partyCode);
+
+    if (row.pollster) {
+      if (!pollstersByDate.has(date)) pollstersByDate.set(date, new Set());
+      pollstersByDate.get(date)!.add(String(row.pollster));
     }
-
-    console.info("[polls] loaded polls data", { rowCount: rows.length });
-
-    const parties = new Set<string>();
-    const dateMap = new Map<string, Map<string, number>>();
-    const pollstersByDate = new Map<string, Set<string>>();
-
-    for (const row of rows) {
-      const r = row as {
-        party_code: string | null;
-        party_name: string | null;
-        poll_date: string | Date | null;
-        value: number | null;
-        segment: string | null;
-        pollster: string | null;
-      };
-
-      if (!r.poll_date || !r.party_code || r.value === null || r.segment !== "all") continue;
-
-      const dateStr =
-        r.poll_date instanceof Date
-          ? r.poll_date.toISOString().split("T")[0]
-          : typeof r.poll_date === "string"
-            ? r.poll_date.split("T")[0]
-            : null;
-
-      if (!dateStr) continue;
-
-      if (!dateMap.has(dateStr)) dateMap.set(dateStr, new Map());
-      dateMap.get(dateStr)!.set(r.party_code, r.value);
-      parties.add(r.party_code);
-
-      if (r.pollster) {
-        if (!pollstersByDate.has(dateStr)) pollstersByDate.set(dateStr, new Set());
-        pollstersByDate.get(dateStr)!.add(r.pollster);
-      }
-    }
-
-    const series = Array.from(parties)
-      .sort()
-      .map((code) => ({
-        name: code,
-        color: partyColor(code),
-        data: Array.from(dateMap.entries())
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([date, partyMap]) => ({
-            date,
-            value: partyMap.get(code) ?? 0,
-          })),
-      }));
-
-    return {
-      lineData: {
-        type: "line",
-        series,
-        xAxisLabel: "Dato",
-        yAxisLabel: "Stemmeandel (%)",
-      },
-      pollstersByDate: Object.fromEntries(
-        Array.from(pollstersByDate.entries()).map(([date, names]) => [
-          date,
-          Array.from(names).sort(),
-        ]),
-      ),
-    };
-  } catch (error) {
-    console.error("[polls] failed to load polls data", { error });
-    return null;
   }
+
+  const partyCodes = [...parties].sort();
+  const pollRows: PollRow[] = [...valuesByDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, values]) => ({
+      date,
+      ...Object.fromEntries(partyCodes.map((code) => [code, values.get(code) ?? 0])),
+    }));
+
+  return {
+    rows: pollRows,
+    parties: partyCodes,
+    pollstersByDate: Object.fromEntries(
+      [...pollstersByDate.entries()].map(([date, names]) => [date, [...names].sort()]),
+    ),
+  };
 }
 
 export default async function PollsPage() {
@@ -117,12 +64,8 @@ export default async function PollsPage() {
           <ChartShell
             title="Meningsmålinger siden sidste folketingsvalg"
             description="Hvem ville du stemme på, hvis der var valg i morgen?"
-            variant="bare"
           >
-            <PollsLineChart
-              chartData={data.lineData}
-              pollstersByDate={data.pollstersByDate}
-            />
+            <PollsLineChart {...data} />
           </ChartShell>
         ) : (
           <p className="text-sm text-slate-500">Ingen måledata tilgængelig.</p>

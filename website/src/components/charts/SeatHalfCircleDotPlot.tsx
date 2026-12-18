@@ -1,140 +1,83 @@
-import { PARTY_BY_CODE, partyColor } from "@/data/parties";
-import type { ModelSummaryDatum } from "@/components/charts/ModelSummaryBarChart";
+import { byLeftRightThenValue, partyColor, partyShortName } from "@/data/parties";
+import { hexToRgba } from "@/lib/color";
+import { PartyBadge } from "@/components/ui/PartyBadge";
+import type { PartyForecast } from "@/lib/forecast";
 
 type SeatHalfCircleDotPlotProps = {
-  data: ModelSummaryDatum[];
+  data: PartyForecast[];
 };
 
 type SeatAllocation = {
   partyCode: string;
   partyName: string;
-  meanSeats: number;
   seats: number;
-  lowerBound: number | null;
-  upperBound: number | null;
 };
 
 type Dot = {
   x: number;
   y: number;
-  color: string;
   partyCode: string;
 };
 
-type DotPosition = {
-  x: number;
-  y: number;
-  angle: number;
-  radius: number;
-};
-
+const WIDTH = 700;
+const HEIGHT = 420;
+const CENTER_X = WIDTH / 2;
+const BASELINE_Y = HEIGHT - 28;
+const OUTER_RADIUS = 300;
+const ROW_GAP = 34;
 const ROW_CAPACITIES = [42, 34, 29, 24, 20, 15, 11];
+const MAJORITY_SEATS = 90;
 
-function hexToRgba(hex: string, alpha: number): string {
-  const normalized = hex.replace("#", "");
-  const r = Number.parseInt(normalized.slice(0, 2), 16);
-  const g = Number.parseInt(normalized.slice(2, 4), 16);
-  const b = Number.parseInt(normalized.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function allocateSeats(data: ModelSummaryDatum[]): SeatAllocation[] {
-  const sorted = [...data]
-    .filter((entry) => entry.value > 0)
-    .sort((a, b) => {
-      const aScale = PARTY_BY_CODE[a.partyCode]?.leftRightScale ?? Number.POSITIVE_INFINITY;
-      const bScale = PARTY_BY_CODE[b.partyCode]?.leftRightScale ?? Number.POSITIVE_INFINITY;
-      return aScale - bScale || b.value - a.value;
-    });
-
+/** Rounds mean seats to whole seats with the largest-remainder method, ordered left to right. */
+function allocateSeats(data: PartyForecast[]): SeatAllocation[] {
+  const sorted = data.filter((entry) => entry.value > 0).sort(byLeftRightThenValue);
   const targetSeats = Math.round(sorted.reduce((sum, entry) => sum + entry.value, 0));
-  const base = sorted.map((entry) => ({
-    ...entry,
-    floored: Math.floor(entry.value),
-    remainder: entry.value - Math.floor(entry.value),
-  }));
+  const seats = new Map(sorted.map((entry) => [entry.partyCode, Math.floor(entry.value)]));
+  let remaining = targetSeats - [...seats.values()].reduce((sum, n) => sum + n, 0);
 
-  let remaining = targetSeats - base.reduce((sum, entry) => sum + entry.floored, 0);
-
-  const increments = [...base]
-    .sort((a, b) => b.remainder - a.remainder)
-    .map((entry) => entry.partyCode);
-
-  const allocationByParty = new Map(base.map((entry) => [entry.partyCode, entry.floored]));
-
-  for (let index = 0; index < increments.length && remaining > 0; index += 1) {
-    const partyCode = increments[index];
-    allocationByParty.set(partyCode, (allocationByParty.get(partyCode) ?? 0) + 1);
+  const byRemainder = [...sorted].sort(
+    (a, b) => (b.value - Math.floor(b.value)) - (a.value - Math.floor(a.value)),
+  );
+  for (const entry of byRemainder) {
+    if (remaining <= 0) break;
+    seats.set(entry.partyCode, (seats.get(entry.partyCode) ?? 0) + 1);
     remaining -= 1;
   }
 
   return sorted.map((entry) => ({
     partyCode: entry.partyCode,
     partyName: entry.partyName,
-    meanSeats: entry.value,
-    seats: allocationByParty.get(entry.partyCode) ?? 0,
-    lowerBound: entry.lowerBound,
-    upperBound: entry.upperBound,
+    seats: seats.get(entry.partyCode) ?? 0,
   }));
 }
 
-function buildDots(data: SeatAllocation[]): Dot[] {
-  const width = 700;
-  const height = 420;
-  const centerX = width / 2;
-  const baselineY = height - 28;
-  const outerRadius = 300;
-  const rowGap = 34;
-  const seatColors = data.flatMap((entry) => Array.from({ length: entry.seats }, () => ({
-    color: partyColor(entry.partyCode),
-    partyCode: entry.partyCode,
-  })));
+function buildDots(allocation: SeatAllocation[]): Dot[] {
+  const seatParties = allocation.flatMap((entry) =>
+    Array.from({ length: entry.seats }, () => entry.partyCode),
+  );
 
-  const positions: DotPosition[] = [];
-
-  ROW_CAPACITIES.forEach((capacity, rowIndex) => {
-    const radius = outerRadius - rowIndex * rowGap;
-
-    for (let dotIndex = 0; dotIndex < capacity; dotIndex += 1) {
+  const positions = ROW_CAPACITIES.flatMap((capacity, rowIndex) => {
+    const radius = OUTER_RADIUS - rowIndex * ROW_GAP;
+    return Array.from({ length: capacity }, (_, dotIndex) => {
       const angle = Math.PI - ((dotIndex + 0.5) / capacity) * Math.PI;
-      positions.push({
-        x: centerX + Math.cos(angle) * radius,
-        y: baselineY - Math.sin(angle) * radius,
+      return {
+        x: CENTER_X + Math.cos(angle) * radius,
+        y: BASELINE_Y - Math.sin(angle) * radius,
         angle,
         radius,
-      });
-    }
+      };
+    });
   });
 
-  const orderedPositions = positions
-    .sort((a, b) => {
-      // Fill by chamber slice first so party colors form vertical bands.
-      if (Math.abs(a.angle - b.angle) > 0.0001) return b.angle - a.angle;
-      return b.radius - a.radius;
-    })
-    .slice(0, seatColors.length);
+  // Fill by chamber slice first so party colors form vertical bands.
+  positions.sort((a, b) =>
+    Math.abs(a.angle - b.angle) > 0.0001 ? b.angle - a.angle : b.radius - a.radius,
+  );
 
-  return orderedPositions.map((position, index) => ({
-    x: position.x,
-    y: position.y,
-    color: seatColors[index].color,
-    partyCode: seatColors[index].partyCode,
-  }));
-}
-
-function buildPartyBackgrounds(dots: Dot[]) {
-  const byParty = new Map<string, Dot[]>();
-
-  dots.forEach((dot) => {
-    const current = byParty.get(dot.partyCode) ?? [];
-    current.push(dot);
-    byParty.set(dot.partyCode, current);
-  });
-
-  return Array.from(byParty.entries()).map(([partyCode, partyDots]) => ({
+  return seatParties.slice(0, positions.length).map((partyCode, index) => ({
+    x: positions[index].x,
+    y: positions[index].y,
     partyCode,
-    color: partyColor(partyCode),
-    dots: partyDots,
   }));
 }
 
@@ -142,16 +85,12 @@ export function SeatHalfCircleDotPlot({ data }: SeatHalfCircleDotPlotProps) {
   const allocation = allocateSeats(data);
   const totalSeats = allocation.reduce((sum, entry) => sum + entry.seats, 0);
   const dots = buildDots(allocation);
-  const partyBackgrounds = buildPartyBackgrounds(dots);
-  const width = 700;
-  const height = 420;
-  const majoritySeats = 90;
 
   return (
     <div className="space-y-5">
       <div className="mx-auto max-w-3xl">
         <svg
-          viewBox={`0 0 ${width} ${height}`}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="w-full"
           role="img"
           aria-label="Halvcirkel med mandatfordeling"
@@ -166,43 +105,45 @@ export function SeatHalfCircleDotPlot({ data }: SeatHalfCircleDotPlotProps) {
           </defs>
 
           <path
-            d={`M 50 ${height - 28} A 300 300 0 0 1 650 ${height - 28}`}
+            d={`M ${CENTER_X - OUTER_RADIUS} ${BASELINE_Y} A ${OUTER_RADIUS} ${OUTER_RADIUS} 0 0 1 ${CENTER_X + OUTER_RADIUS} ${BASELINE_Y}`}
             fill="none"
             stroke="#e2e8f0"
             strokeWidth="2"
             strokeDasharray="4 6"
           />
 
-          {partyBackgrounds.map((background) => (
-            <g key={background.partyCode} filter="url(#partyHaloShadow)">
+          {allocation.map(({ partyCode }) => (
+            <g key={partyCode} filter="url(#partyHaloShadow)">
               <g filter="url(#partyHalo)">
-                {background.dots.map((dot, index) => (
-                  <circle
-                    key={`${background.partyCode}-halo-${index}`}
-                    cx={dot.x}
-                    cy={dot.y}
-                    r="12.75"
-                    fill={hexToRgba(background.color, background.partyCode === "O" ? 0.2 : 0.16)}
-                  />
-                ))}
+                {dots
+                  .filter((dot) => dot.partyCode === partyCode)
+                  .map((dot, index) => (
+                    <circle
+                      key={index}
+                      cx={dot.x}
+                      cy={dot.y}
+                      r="12.75"
+                      fill={hexToRgba(partyColor(partyCode), partyCode === "O" ? 0.2 : 0.16)}
+                    />
+                  ))}
               </g>
             </g>
           ))}
 
           {dots.map((dot, index) => (
             <circle
-              key={`${dot.partyCode}-${index}`}
+              key={index}
               cx={dot.x}
               cy={dot.y}
               r="7.5"
-              fill={dot.color}
+              fill={partyColor(dot.partyCode)}
               stroke="rgba(255,255,255,0.6)"
               strokeWidth="0.75"
             />
           ))}
 
-          <text x={width / 2} y={height - 6} textAnchor="middle" className="fill-slate-500 text-[12px]">
-            {totalSeats} mandater i alt · flertal ved {majoritySeats}
+          <text x={CENTER_X} y={HEIGHT - 6} textAnchor="middle" className="fill-slate-500 text-[12px]">
+            {totalSeats} mandater i alt · flertal ved {MAJORITY_SEATS}
           </text>
         </svg>
       </div>
@@ -214,21 +155,12 @@ export function SeatHalfCircleDotPlot({ data }: SeatHalfCircleDotPlotProps) {
             className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2"
           >
             <div className="flex min-w-0 items-center gap-2">
-              <div
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-bold text-white"
-                style={{ backgroundColor: partyColor(entry.partyCode) }}
-              >
-                {entry.partyCode}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-slate-800">
-                  {PARTY_BY_CODE[entry.partyCode]?.shortName ?? entry.partyName}
-                </p>
-              </div>
+              <PartyBadge code={entry.partyCode} />
+              <p className="min-w-0 truncate text-sm font-medium text-slate-800">
+                {partyShortName(entry.partyCode, entry.partyName)}
+              </p>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-semibold text-slate-800">{entry.seats}</p>
-            </div>
+            <p className="text-right text-sm font-semibold text-slate-800">{entry.seats}</p>
           </div>
         ))}
       </div>

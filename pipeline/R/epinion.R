@@ -1,67 +1,38 @@
-get_epinion_poll_list <- function(
-  base_url = "https://www.dr.dk/nyheder/politik/meningsmaalinger/api/opinionPollData"
-) {
+epinion_api_url <- "https://www.dr.dk/nyheder/politik/meningsmaalinger/api/opinionPollData"
+
+# DR's party ids are lower-case party letters with Æ/Ø/Å spelled out.
+epinion_party_codes <- c(ae = "Æ", oe = "Ø", aa = "Å")
+
+get_epinion_poll_list <- function(base_url = epinion_api_url) {
   request(base_url) |>
     req_perform() |>
     resp_body_string() |>
     jsonlite::fromJSON() |>
     as_tibble() |>
-    mutate(isElection = as.logical(replace_na(isElection, FALSE))) |>
-    filter(isElection != TRUE)
+    filter(!coalesce(as.logical(isElection), FALSE))
 }
 
-get_epinion_polls <- function(
-  poll_list,
-  parties,
-  base_url = "https://www.dr.dk/nyheder/politik/meningsmaalinger/api/opinionPollData"
-) {
-  id <- poll_list |> pull(id)
-
-  poll_date <- poll_list |>
-    pull(validFromDate) |>
-    as_date()
-
+get_epinion_polls <- function(poll_list, parties, base_url = epinion_api_url) {
   response <- request(base_url) |>
-    req_url_query(id = id) |>
+    req_url_query(id = poll_list$id) |>
     req_perform() |>
     resp_body_string() |>
     jsonlite::fromJSON()
 
-  description <- response$description
-
-  n <- str_extract_all(description, "\\d+\\.\\d{3}|\\b\\d{3}\\b") |>
-    _[[1]] |>
+  # The sample size is the last number in the description, e.g. "1.234" or "987".
+  n <- str_extract_all(response$description, "\\d+\\.\\d{3}|\\b\\d{3}\\b")[[1]] |>
     unique() |>
-    str_replace_all("[.]", "") |>
+    str_remove_all("[.]") |>
     tail(n = 1) |>
     as.numeric()
 
-  x <- response$surveyDataPoints |>
+  polls <- response$surveyDataPoints |>
     as_tibble() |>
     mutate(
-      poll_date = poll_date,
+      poll_date = as_date(poll_list$validFromDate),
       pollster = "Epinion",
       n = n,
-      party_code = case_when(
-        partyId == "a" ~ "A",
-        partyId == "b" ~ "B",
-        partyId == "c" ~ "C",
-        partyId == "f" ~ "F",
-        partyId == "k" ~ "K",
-        partyId == "o" ~ "O",
-        partyId == "v" ~ "V",
-        partyId == "i" ~ "I",
-        partyId == "oe" ~ "Ø",
-        partyId == "aa" ~ "Å",
-        partyId == "d" ~ "D",
-        partyId == "e" ~ "E",
-        partyId == "p" ~ "P",
-        partyId == "g" ~ "G",
-        partyId == "q" ~ "Q",
-        partyId == "m" ~ "M",
-        partyId == "ae" ~ "Æ",
-        partyId == "h" ~ "H"
-      ),
+      party_code = coalesce(unname(epinion_party_codes[partyId]), str_to_upper(partyId)),
       value = percentage
     ) |>
     left_join(parties, by = join_by(party_code)) |>
@@ -70,5 +41,5 @@ get_epinion_polls <- function(
 
   Sys.sleep(api_sleep_time)
 
-  return(x)
+  polls
 }

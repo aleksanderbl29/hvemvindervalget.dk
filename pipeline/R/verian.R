@@ -1,4 +1,25 @@
-estimated_verian_gallup_respondents <- 1500 # Based off e-mail correspondance with their National Director.
+# Verian/Gallup do not publish sample sizes; 1500 is based on e-mail
+# correspondence with their National Director.
+estimated_verian_gallup_respondents <- 1500
+
+# Shared tail for both Verian sources: tag and order the long poll table.
+finish_verian_polls <- function(polls) {
+  polls |>
+    mutate(
+      pollster = "Verian",
+      n = estimated_verian_gallup_respondents,
+      segment = "all"
+    ) |>
+    select(party_code, party_name, poll_date, value, segment, pollster, n)
+}
+
+# Dates come either as "dd-mm-yyyy" strings or as Excel serial numbers.
+parse_verian_date <- function(x) {
+  coalesce(
+    suppressWarnings(dmy(x)),
+    janitor::excel_numeric_to_date(suppressWarnings(as.numeric(x)))
+  )
+}
 
 read_verian_excel <- function(path) {
   import <- readxl::read_excel(path)[5:21, ]
@@ -16,20 +37,9 @@ read_verian_excel <- function(path) {
     ) |>
     mutate(
       value = as.numeric(value),
-      excel_date = as.numeric(poll_date),
-      poll_date = dmy(poll_date),
-      # poll_date = janitor::convert_to_date(poll_date),
-      pollster = "Verian",
-      n = estimated_verian_gallup_respondents,
-      segment = "all"
+      poll_date = parse_verian_date(poll_date)
     ) |>
-    mutate(
-      poll_date = case_when(
-        is.na(poll_date) ~ janitor::excel_numeric_to_date(excel_date),
-        .default = poll_date
-      )
-    ) |>
-    select(party_code, party_name, poll_date, value, segment, pollster, n)
+    finish_verian_polls()
 }
 
 read_gallup_excel <- function(path) {
@@ -43,19 +53,6 @@ read_gallup_excel <- function(path) {
       extra = "merge"
     ) |>
     drop_na(value) |>
-    rename(poll_date = Dato) |>
-    mutate(
-      date_from_string = suppressWarnings(dmy(poll_date)),
-      date_from_excel_serial = if_else(
-        is.na(date_from_string) &
-          !is.na(suppressWarnings(as.numeric(poll_date))),
-        as.Date(as.numeric(poll_date), origin = "1899-12-30"),
-        as.Date(NA_real_)
-      ),
-      poll_date = coalesce(date_from_string, date_from_excel_serial),
-      pollster = "Verian",
-      n = estimated_verian_gallup_respondents,
-      segment = "all"
-    ) |>
-    select(party_code, party_name, poll_date, value, segment, pollster, n)
+    mutate(poll_date = parse_verian_date(Dato)) |>
+    finish_verian_polls()
 }

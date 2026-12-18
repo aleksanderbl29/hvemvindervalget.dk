@@ -12,35 +12,18 @@ import {
   ReferenceLine,
 } from "recharts";
 import Image from "next/image";
-import type { RechartsChartData } from "@/lib/api/types";
-import { PARTY_BY_CODE, partyColor } from "@/data/parties";
+import { partyColor, partyShortName } from "@/data/parties";
 import { getPollster } from "@/data/pollsters";
+import { PartyBadge } from "@/components/ui/PartyBadge";
 
-type ChartRow = {
+/** One chart row: a poll date plus each party's share (in percent) on that date. */
+export type PollRow = {
   date: string;
   [partyCode: string]: string | number;
 };
 
-function buildChartRows(chartData: RechartsChartData): ChartRow[] {
-  const dateSet = new Set<string>();
-  chartData.series.forEach((s) => {
-    s.data.forEach((pt) => {
-      if (pt.date) dateSet.add(pt.date);
-    });
-  });
-  return Array.from(dateSet)
-    .sort()
-    .map((date) => {
-      const row: ChartRow = { date };
-      chartData.series.forEach((s) => {
-        const pt = s.data.find((p) => p.date === date);
-        if (pt !== undefined) row[s.name] = pt.value;
-      });
-      return row;
-    });
-}
-
 const ELECTION_ANNOUNCED_DATE = "2026-02-26";
+const AXIS_TICK = { fill: "#64748b", fontSize: 11, fontFamily: "Montserrat, sans-serif" };
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("da-DK", {
@@ -97,54 +80,53 @@ function SyncTooltip({
 }
 
 type PollsLineChartProps = {
-  chartData: RechartsChartData;
+  /** Rows sorted by date, each holding a value for every party in `parties`. */
+  rows: PollRow[];
+  parties: string[];
   /** date string → pollster names for that date, pre-built on the server */
-  pollstersByDate?: Record<string, string[]>;
+  pollstersByDate: Record<string, string[]>;
   height?: string;
 };
 
-export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh" }: PollsLineChartProps) {
+export function PollsLineChart({ rows: pollRows, parties, pollstersByDate, height = "38vh" }: PollsLineChartProps) {
   // useSyncExternalStore is the React-canonical way to detect client vs. server
   // without an effect: server snapshot → false (skeleton), client snapshot → true (chart).
   const ready = useSyncExternalStore(() => () => {}, () => true, () => false);
 
+  const latestRow = pollRows.at(-1);
+
   const rows = useMemo(() => {
-    const base = buildChartRows(chartData);
     // ReferenceLine on a categorical XAxis only renders when the x value exists
     // in the data array — inject the date as a data-less row if absent.
-    if (!base.find((r) => r.date === ELECTION_ANNOUNCED_DATE)) {
-      const insertAt = base.findIndex((r) => r.date > ELECTION_ANNOUNCED_DATE);
-      const refRow: ChartRow = { date: ELECTION_ANNOUNCED_DATE };
-      if (insertAt === -1) base.push(refRow);
-      else base.splice(insertAt, 0, refRow);
-    }
-    return base;
-  }, [chartData]);
+    if (pollRows.some((r) => r.date === ELECTION_ANNOUNCED_DATE)) return pollRows;
+    const insertAt = pollRows.findIndex((r) => r.date > ELECTION_ANNOUNCED_DATE);
+    const refRow: PollRow = { date: ELECTION_ANNOUNCED_DATE };
+    return insertAt === -1
+      ? [...pollRows, refRow]
+      : [...pollRows.slice(0, insertAt), refRow, ...pollRows.slice(insertAt)];
+  }, [pollRows]);
 
-  const latestValues = useMemo<Record<string, number>>(() => {
-    const lastRow = rows[rows.length - 1];
-    if (!lastRow) return {};
-    const result: Record<string, number> = {};
-    chartData.series.forEach((s) => {
-      const v = lastRow[s.name];
-      if (typeof v === "number") result[s.name] = v;
-    });
-    return result;
-  }, [rows, chartData.series]);
+  const latestValues = useMemo<Record<string, number>>(
+    () =>
+      Object.fromEntries(
+        parties.flatMap((code) => {
+          const value = latestRow?.[code];
+          return typeof value === "number" ? [[code, value]] : [];
+        }),
+      ),
+    [latestRow, parties],
+  );
 
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
   const [hoveredValues, setHoveredValues] = useState<Record<string, number>>({});
 
   // Locked state: clicking a point pins the display to that date
-  const [lockedLabel, setLockedLabel] = useState<string | null>(null);
-  const [lockedValues, setLockedValues] = useState<Record<string, number> | null>(null);
+  const [locked, setLocked] = useState<{ label: string; values: Record<string, number> } | null>(
+    null,
+  );
 
   // Derived — no separate state or sync effect needed; always reflects the right source
-  const displayValues = useMemo(() => {
-    if (hoveredLabel !== null) return hoveredValues;
-    if (lockedLabel !== null && lockedValues !== null) return lockedValues;
-    return latestValues;
-  }, [hoveredLabel, hoveredValues, lockedLabel, lockedValues, latestValues]);
+  const displayValues = hoveredLabel !== null ? hoveredValues : (locked?.values ?? latestValues);
 
   // Track the current hovered position via refs so click handler can read it
   // without relying on Recharts' onClick payload (which can arrive empty).
@@ -174,39 +156,21 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
     const label = hoveredLabelRef.current;
     if (!label) return; // cursor not over a data column
 
-    if (label === lockedLabel) {
-      // Toggle off
-      setLockedLabel(null);
-      setLockedValues(null);
-    } else {
-      const values = hoveredValuesRef.current;
-      setLockedLabel(label);
-      setLockedValues(values);
-    }
+    // Clicking the locked date again toggles the lock off.
+    setLocked(label === locked?.label ? null : { label, values: hoveredValuesRef.current });
   };
 
-  const sortedParties = useMemo(
-    () =>
-      chartData.series
-        .map((s) => ({
-          code: s.name,
-          value: displayValues[s.name] ?? null,
-          color: s.color ?? partyColor(s.name),
-        }))
-        .filter((p) => p.value !== null && (p.value as number) > 0)
-        .sort((a, b) => (b.value as number) - (a.value as number)),
-    [chartData.series, displayValues],
-  );
+  const sortedParties = parties
+    .map((code) => ({ code, value: displayValues[code] ?? 0 }))
+    .filter((p) => p.value > 0)
+    .sort((a, b) => b.value - a.value);
 
   // Pollsters for the currently displayed date (hovered → locked → latest)
-  const displayDate = hoveredLabel ?? lockedLabel ?? rows[rows.length - 1]?.date ?? null;
-  const activePollsterNames = displayDate ? (pollstersByDate[displayDate] ?? []) : [];
-  const activePollsters = activePollsterNames.map(getPollster);
+  const displayDate = hoveredLabel ?? locked?.label ?? latestRow?.date ?? null;
+  const activePollsters = (displayDate ? (pollstersByDate[displayDate] ?? []) : []).map(getPollster);
 
-  const xTickFormatter = (val: string) => {
-    const d = new Date(val);
-    return d.toLocaleDateString("da-DK", { month: "short", year: "2-digit" });
-  };
+  const xTickFormatter = (val: string) =>
+    new Date(val).toLocaleDateString("da-DK", { month: "short", year: "2-digit" });
 
   // Stable SyncTooltip element — recreating it would unmount/remount the component
   // and break the useLayoutEffect sync on every render.
@@ -234,14 +198,14 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
                 dataKey="date"
                 stroke="#94a3b8"
                 strokeWidth={0.5}
-                tick={{ fill: "#64748b", fontSize: 11, fontFamily: "Montserrat, sans-serif" }}
+                tick={AXIS_TICK}
                 tickFormatter={xTickFormatter}
                 minTickGap={40}
               />
               <YAxis
                 stroke="#94a3b8"
                 strokeWidth={0.5}
-                tick={{ fill: "#64748b", fontSize: 11, fontFamily: "Montserrat, sans-serif" }}
+                tick={AXIS_TICK}
                 tickFormatter={(v: number) => `${v}%`}
                 width={38}
               />
@@ -263,12 +227,12 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
                   dy: 4,
                 }}
               />
-              {chartData.series.map((s) => (
+              {parties.map((code) => (
                 <Line
-                  key={s.name}
+                  key={code}
                   type="monotone"
-                  dataKey={s.name}
-                  stroke={s.color ?? partyColor(s.name)}
+                  dataKey={code}
+                  stroke={partyColor(code)}
                   strokeWidth={1.5}
                   dot={false}
                   activeDot={{ r: 3, strokeWidth: 0 }}
@@ -286,7 +250,7 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
         <span className="text-xs text-slate-400">
           {hoveredLabel ? (
             <span className="font-medium text-slate-600">{formatDate(hoveredLabel)}</span>
-          ) : lockedLabel ? (
+          ) : locked ? (
             <span className="inline-flex items-center gap-1.5">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -300,12 +264,9 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
                   clipRule="evenodd"
                 />
               </svg>
-              <span className="font-medium text-slate-600">{formatDate(lockedLabel)}</span>
+              <span className="font-medium text-slate-600">{formatDate(locked.label)}</span>
               <button
-                onClick={() => {
-                  setLockedLabel(null);
-                  setLockedValues(null);
-                }}
+                onClick={() => setLocked(null)}
                 className="ml-0.5 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                 title="Fjern lås"
               >
@@ -345,31 +306,22 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
 
       {/* Party badges */}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-        {sortedParties.map(({ code, value, color }) => {
-          const party = PARTY_BY_CODE[code];
-          const isLight = isLightColor(color);
-          return (
-            <div
-              key={code}
-              className="flex items-center gap-2 rounded-lg border border-slate-100 bg-white px-2 py-1.5 shadow-sm"
-            >
-              <div
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded font-bold text-xs"
-                style={{ backgroundColor: color, color: isLight ? "#1e293b" : "#ffffff" }}
-              >
-                {code}
+        {sortedParties.map(({ code, value }) => (
+          <div
+            key={code}
+            className="flex items-center gap-2 rounded-lg border border-slate-100 bg-white px-2 py-1.5 shadow-sm"
+          >
+            <PartyBadge code={code} />
+            <div className="min-w-0">
+              <div className="truncate text-[10px] leading-tight text-slate-500">
+                {partyShortName(code)}
               </div>
-              <div className="min-w-0">
-                <div className="truncate text-[10px] leading-tight text-slate-500">
-                  {party?.shortName ?? code}
-                </div>
-                <div className="text-sm font-semibold leading-tight text-slate-800">
-                  {value !== null ? `${(value as number).toFixed(1)}%` : "–"}
-                </div>
+              <div className="text-sm font-semibold leading-tight text-slate-800">
+                {value.toFixed(1)}%
               </div>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       <p className="mt-2 text-[11px] text-slate-400">
@@ -377,13 +329,4 @@ export function PollsLineChart({ chartData, pollstersByDate = {}, height = "38vh
       </p>
     </div>
   );
-}
-
-/** Returns true if a hex color is perceptually light (use dark text on it). */
-function isLightColor(hex: string): boolean {
-  const h = hex.replace("#", "");
-  const r = parseInt(h.substring(0, 2), 16);
-  const g = parseInt(h.substring(2, 4), 16);
-  const b = parseInt(h.substring(4, 6), 16);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 160;
 }
