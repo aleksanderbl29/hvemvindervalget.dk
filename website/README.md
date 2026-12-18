@@ -1,7 +1,7 @@
 ## hvemvindervalget.dk frontend
 
 Website for hvemvindervalget.dk, built with the Next.js App Router, TypeScript, Tailwind CSS, and PNPM.
-Pages read tables from Neon Postgres. The R pipeline in [`../pipeline`](../pipeline) publishes the poll tables (`parties`, `polls`, `pollsters`, `latest_poll`, `weighted_poll`). The forecast tables read on `/` (`vote_forecast_summary`, `seat_summary`) are **not** published by the pipeline yet: they exist only as local targets, so on a fresh database the forecast sections show an error until those tables are loaded separately.
+Pages read tables from Neon Postgres. The R pipeline in [`../pipeline`](../pipeline) publishes the poll tables (`parties`, `polls`, `pollsters`, `latest_poll`, `weighted_poll`). The forecast tables read on `/` (`vote_forecast_summary`, `seat_summary`) are **not** published by the pipeline yet: they exist only as local targets, so on a fresh database the forecast sections show an error until those tables are loaded separately. Because `/` is prerendered, rebuild and redeploy the site after loading them.
 
 ## Requirements
 
